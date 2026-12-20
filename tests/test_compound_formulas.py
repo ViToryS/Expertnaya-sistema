@@ -54,3 +54,46 @@ def test_explicit_positive_dislike_blocks_negated_condition():
 def test_backward_chaining_proves_compound_goal():
     kb, suitable, _ = make_formula_kb()
     assert BackwardChainingStrategy().prove(kb, suitable).proved
+
+
+def test_backward_conjunction_uses_same_object_for_all_variables():
+    x = Variable("x")
+    a = Constant("a")
+    b = Constant("b")
+    kb = KnowledgeBase(
+        "same-object test",
+        {Fact(Atom("A", (a,))), Fact(Atom("B", (b,)))},
+        formulas=[QuantifiedFormula(
+            Quantifier.UNIVERSAL,
+            x,
+            Implication(
+                Conjunction((Atom("A", (x,)), Atom("B", (x,)))),
+                Atom("C", (x,)),
+            ),
+        )],
+    )
+    assert not BackwardChainingStrategy().prove(kb, Atom("C", (Variable("person"),))).proved
+
+
+def test_empty_domain_does_not_make_universal_formula_true():
+    x = Variable("x")
+    formula = QuantifiedFormula(
+        Quantifier.UNIVERSAL, x, Atom("ExistsSomething", (x,))
+    )
+    assert evaluate_formula(formula, set(), set(), ()) is None
+
+
+def test_biconditional_can_produce_consequences_in_both_directions():
+    a = Constant("a")
+    x = Variable("x")
+    kb = KnowledgeBase(
+        "iff test",
+        {Fact(Atom("A", (a,)))},
+        formulas=[QuantifiedFormula(
+            Quantifier.UNIVERSAL, x,
+            __import__("expert_system.domain.formulas", fromlist=["Biconditional"]).Biconditional(
+                Atom("A", (x,)), Atom("B", (x,))
+            ),
+        )],
+    )
+    assert Atom("B", (a,)) in ForwardChainingStrategy().infer(kb).derived_facts
