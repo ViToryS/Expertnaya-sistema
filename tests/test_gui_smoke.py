@@ -748,3 +748,11 @@ def test_backward_proof_keeps_goal_to_fact_trace():
     assert premise.formula == Atom("A", (user,))
     assert premise.children[0].kind == "fact"
     assert premise.children[0].proved is True
+
+    from expert_system.presentation.main_window import BackwardProofGraphDialog
+
+    app = QApplication.instance() or QApplication([])
+    dialog = BackwardProofGraphDialog(proof)
+    assert dialog.graph.graph_scene.items()
+    dialog.close()
+    app.processEvents()
