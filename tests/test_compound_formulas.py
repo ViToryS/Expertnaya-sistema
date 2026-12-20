@@ -1,5 +1,5 @@
 from expert_system.domain.formulas import (
-    Atom, Negation, Conjunction, Implication, Quantifier, QuantifiedFormula,
+    Atom, Negation, Conjunction, Implication, Biconditional, Quantifier, QuantifiedFormula,
 )
 from expert_system.domain.knowledge_base import Fact, KnowledgeBase
 from expert_system.domain.terms import Constant, Variable
@@ -91,7 +91,7 @@ def test_biconditional_can_produce_consequences_in_both_directions():
         {Fact(Atom("A", (a,)))},
         formulas=[QuantifiedFormula(
             Quantifier.UNIVERSAL, x,
-            __import__("expert_system.domain.formulas", fromlist=["Biconditional"]).Biconditional(
+            Biconditional(
                 Atom("A", (x,)), Atom("B", (x,))
             ),
         )],
