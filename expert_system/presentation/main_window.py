@@ -7,7 +7,7 @@ from PyQt6.QtWidgets import (
     QStackedWidget, QComboBox, QMessageBox, QFileDialog, QPlainTextEdit,
     QDialog, QDialogButtonBox, QSplitter, QListWidget, QListWidgetItem,
     QFormLayout, QInputDialog, QTabWidget, QProgressBar, QRadioButton,
-    QButtonGroup, QScrollArea, QLineEdit, QGroupBox
+    QButtonGroup, QScrollArea, QLineEdit, QGroupBox, QLayout, QSizePolicy
 )
 
 from expert_system.infrastructure.json_repository import JsonKnowledgeBaseRepository
@@ -323,9 +323,23 @@ class QuestionnairePage(QWidget):
         self.group = None
         self.last_details = []
 
-        outer = QVBoxLayout(self)
+        page_layout = QVBoxLayout(self)
+        page_layout.setContentsMargins(0, 0, 0, 0)
+        page_layout.setSpacing(0)
+
+        # The consultation page contains several cards. Keep their full size and
+        # let the page scroll instead of squeezing question text and answer rows.
+        scroll = QScrollArea(self)
+        scroll.setObjectName("ConsultationScroll")
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+
+        content = QWidget()
+        outer = QVBoxLayout(content)
         outer.setContentsMargins(42, 34, 42, 34)
         outer.setSpacing(22)
+        outer.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
         header = QHBoxLayout()
         titles = QVBoxLayout()
         title = QLabel("Логический анализ")
@@ -425,6 +439,9 @@ class QuestionnairePage(QWidget):
         self.derived_list.setMaximumHeight(190)
         result_layout.addWidget(self.derived_list)
         outer.addWidget(self.result_card, 1)
+
+        scroll.setWidget(content)
+        page_layout.addWidget(scroll)
 
     def refresh(self):
         selected = self.base_combo.currentData()
@@ -532,6 +549,10 @@ class QuestionnairePage(QWidget):
             radio = QRadioButton(answer.get("label", "Ответ"))
             radio.setProperty("answer_id", answer.get("id"))
             radio.setObjectName("AnswerOption")
+            radio.setMinimumHeight(54)
+            radio.setSizePolicy(
+                QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum
+            )
             self.group.addButton(radio)
             self.answers_layout.addWidget(radio)
         self.question_action.setText("Следующий вопрос" if self.index < len(self.questions) - 1 else "Завершить анкету")
