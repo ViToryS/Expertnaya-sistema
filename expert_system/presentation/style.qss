@@ -544,3 +544,18 @@ QLabel#DepthBadge {
     padding: 2px 7px;
     font-size: 11px;
 }
+
+
+/* Compact semantic formula presentation */
+QLabel#FormulaDisplay {
+    color: #e9e2f3;
+    background: #1c1826;
+    border: 1px solid #332c42;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 13px;
+}
+
+QLabel#ResultText {
+    color: #eee8f8;
+}
