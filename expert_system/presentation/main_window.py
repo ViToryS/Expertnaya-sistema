@@ -15,7 +15,7 @@ from PyQt6.QtWidgets import (
 from expert_system.infrastructure.json_repository import JsonKnowledgeBaseRepository
 from expert_system.inference.forward_chaining import ForwardChainingStrategy
 from expert_system.inference.backward_chaining import BackwardChainingStrategy
-from expert_system.inference.formatting import format_formula
+from expert_system.inference.formatting import format_formula, format_formula_pretty
 from expert_system.domain.formulas import (
     Atom, Negation, Conjunction, Disjunction, Implication, Biconditional,
     QuantifiedFormula,
@@ -39,11 +39,8 @@ def write_data(path, data):
 
 
 def apply_surface_shadow(widget, blur=34, opacity=72, y_offset=10):
-    shadow = QGraphicsDropShadowEffect(widget)
-    shadow.setBlurRadius(blur)
-    shadow.setColor(QColor(124, 92, 210, opacity))
-    shadow.setOffset(0, y_offset)
-    widget.setGraphicsEffect(shadow)
+    # Keep surfaces crisp; stacked Qt drop shadows caused visual noise and clipping.
+    widget.setGraphicsEffect(None)
 
 
 class JsonEditorDialog(QDialog):
@@ -739,8 +736,8 @@ class KnowledgeBasePage(QWidget):
         self.path = None
 
         root = QVBoxLayout(self)
-        root.setContentsMargins(42, 34, 42, 34)
-        root.setSpacing(20)
+        root.setContentsMargins(34, 28, 34, 28)
+        root.setSpacing(18)
         heading = QHBoxLayout()
         titles = QVBoxLayout()
         title = QLabel("Конструктор знаний")
@@ -762,10 +759,11 @@ class KnowledgeBasePage(QWidget):
 
         split = QSplitter()
         split.setObjectName("EditorSplit")
-        split.setHandleWidth(8)
+        split.setHandleWidth(6)
         self.items = QListWidget()
         self.items.setObjectName("DatabaseList")
-        self.items.setMinimumWidth(230)
+        self.items.setMinimumWidth(205)
+        self.items.setMaximumWidth(310)
         self.items.currentItemChanged.connect(self.select_database)
         split.addWidget(self.items)
 
@@ -774,8 +772,8 @@ class KnowledgeBasePage(QWidget):
         right.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         apply_surface_shadow(right, blur=26, opacity=38, y_offset=7)
         right_layout = QVBoxLayout(right)
-        right_layout.setContentsMargins(22, 18, 18, 18)
-        right_layout.setSpacing(16)
+        right_layout.setContentsMargins(20, 18, 20, 18)
+        right_layout.setSpacing(12)
         self.db_title = QLabel("Выберите базу знаний")
         self.db_title.setObjectName("SectionTitle")
         right_layout.addWidget(self.db_title)
@@ -787,9 +785,18 @@ class KnowledgeBasePage(QWidget):
         self.tabs = QTabWidget()
         self.tabs.setObjectName("EditorTabs")
         self.fact_list = QListWidget()
+        self.fact_list.setObjectName("FactList")
         self.formula_list = QListWidget()
+        self.formula_list.setObjectName("FormulaList")
+        self.formula_list.setWordWrap(True)
+        self.formula_list.setTextElideMode(Qt.TextElideMode.ElideNone)
+        self.formula_list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.formula_list.setVerticalScrollMode(QListWidget.ScrollMode.ScrollPerPixel)
+        self.formula_list.setSpacing(5)
         self.question_list = QListWidget()
+        self.question_list.setObjectName("QuestionList")
         self.constant_list = QListWidget()
+        self.constant_list.setObjectName("ConstantList")
         self.tabs.addTab(self._list_panel(self.fact_list, self.add_fact, self.edit_fact, self.delete_fact), "Факты")
         self.tabs.addTab(self._list_panel(self.formula_list, self.add_formula, self.edit_formula, self.delete_formula), "Формулы")
         self.tabs.addTab(self._list_panel(self.question_list, self.add_question, self.edit_question, self.delete_question), "Анкета")
@@ -810,7 +817,9 @@ class KnowledgeBasePage(QWidget):
         bottom.addWidget(self.save_button)
         right_layout.addLayout(bottom)
         split.addWidget(right)
-        split.setSizes([280, 1000])
+        split.setStretchFactor(0, 0)
+        split.setStretchFactor(1, 1)
+        split.setSizes([245, 1120])
         root.addWidget(split, 1)
 
     def _list_panel(self, listing, add, edit, delete):
@@ -892,7 +901,7 @@ class KnowledgeBasePage(QWidget):
         for item in self.data.get("formulas", []):
             try:
                 formula = REPOSITORY.formula_from_dict(item.get("formula", item))
-                self.formula_list.addItem(format_formula(formula))
+                self.formula_list.addItem(format_formula_pretty(formula))
             except Exception:
                 self.formula_list.addItem("Некорректная формула")
         questions = self.data.get("questionnaire", {}).get("questions", [])
