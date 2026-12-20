@@ -1,6 +1,9 @@
 from dataclasses import dataclass
 
 
+DEFAULT_USER_CONSTANT = "Пользователь"
+
+
 class Term:
     pass
 

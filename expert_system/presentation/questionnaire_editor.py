@@ -8,6 +8,7 @@ from PyQt6.QtWidgets import (
 )
 
 from expert_system.infrastructure.json_repository import JsonKnowledgeBaseRepository
+from expert_system.domain.terms import DEFAULT_USER_CONSTANT
 
 
 REPOSITORY = JsonKnowledgeBaseRepository()
@@ -49,7 +50,7 @@ class QuestionnaireQuestionDialog(QDialog):
         super().__init__(parent)
         self.setWindowTitle("Вопрос анкеты")
         self.resize(700, 600)
-        self.constants = list(dict.fromkeys(constants or []))
+        self.constants = list(dict.fromkeys([DEFAULT_USER_CONSTANT] + list(constants or [])))
         self.add_constant_callback = add_constant_callback
         self.existing_ids = set(existing_ids or [])
         self.argument_rows = []
@@ -133,6 +134,8 @@ class QuestionnaireQuestionDialog(QDialog):
         self.predicate_edit.setText(atom.get("predicate", ""))
         for term in atom.get("arguments", []):
             self._add_argument(term.get("name", ""))
+        if not question and not atom.get("arguments"):
+            self._add_argument(DEFAULT_USER_CONSTANT)
 
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel

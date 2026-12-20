@@ -27,9 +27,10 @@ def test_fact_dialog_offers_existing_constants():
     assert dialog.predicate_edit.placeholderText() == "Например, Возраст"
     assert len(dialog.argument_rows) == 1
     combo = dialog.argument_rows[0][1]
-    assert combo.count() == 3
-    assert combo.itemData(1) == "A"
-    assert combo.itemData(2) == "B"
+    assert combo.count() == 4
+    assert combo.itemData(1) == "Пользователь"
+    assert combo.itemData(2) == "A"
+    assert combo.itemData(3) == "B"
     dialog.close()
     app.processEvents()
 
@@ -89,7 +90,9 @@ def test_questionnaire_editor_builds_tri_state_fact_question():
     dialog = QuestionnaireQuestionDialog(constants=["A"])
     dialog.text_edit.setText("Вам исполнилось 30 лет?")
     dialog.predicate_edit.setText("Совершеннолетний")
-    dialog._add_argument("A")
+    dialog.argument_rows[0][1].setCurrentIndex(
+        dialog.argument_rows[0][1].findData("A")
+    )
 
     question = dialog.question_data()
     assert question["text"] == "Вам исполнилось 30 лет?"
@@ -130,3 +133,51 @@ def test_questionnaire_editor_preserves_question_id_when_editing():
     assert dialog.question_data()["id"] == "q_existing"
     dialog.close()
     app.processEvents()
+
+
+
+def test_repository_includes_declared_and_system_constants_in_domain():
+    from expert_system.infrastructure.json_repository import JsonKnowledgeBaseRepository
+    from expert_system.inference.formula_engine import collect_constants
+
+    data = {
+        "schema_version": 3,
+        "name": "Тестовая база",
+        "constants": ["Организация"],
+        "facts": [],
+        "formulas": [],
+        "questionnaire": {"questions": []},
+    }
+    kb = JsonKnowledgeBaseRepository().load_data(data)
+    assert {item.name for item in collect_constants(kb)} == {
+        "Пользователь", "Организация"
+    }
+
+
+def test_new_fact_and_question_default_to_system_user_constant():
+    from expert_system.presentation.main_window import FactDialog
+    from expert_system.presentation.questionnaire_editor import QuestionnaireQuestionDialog
+
+    app = QApplication.instance() or QApplication([])
+    fact_dialog = FactDialog([])
+    assert fact_dialog.argument_rows[0][1].currentData() == "Пользователь"
+
+    question_dialog = QuestionnaireQuestionDialog()
+    assert question_dialog.argument_rows[0][1].currentData() == "Пользователь"
+    fact_dialog.close()
+    question_dialog.close()
+    app.processEvents()
+
+
+def test_repository_save_preserves_declared_constants(tmp_path):
+    from expert_system.infrastructure.json_repository import JsonKnowledgeBaseRepository
+
+    repository = JsonKnowledgeBaseRepository()
+    kb = repository.load_data({
+        "schema_version": 3, "name": "Тестовая база", "constants": ["Объект"],
+        "facts": [], "formulas": [],
+    })
+    path = tmp_path / "knowledge_base.json"
+    repository.save(kb, path)
+    saved = __import__("json").loads(path.read_text(encoding="utf-8"))
+    assert saved["constants"] == ["Объект", "Пользователь"]

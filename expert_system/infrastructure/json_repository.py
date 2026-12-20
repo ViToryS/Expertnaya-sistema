@@ -6,7 +6,9 @@ from expert_system.domain.formulas import (
     Quantifier, QuantifiedFormula,
 )
 from expert_system.domain.knowledge_base import Fact, KnowledgeBase
-from expert_system.domain.terms import Constant, FunctionTerm, Variable
+from expert_system.domain.terms import (
+    Constant, FunctionTerm, Variable, DEFAULT_USER_CONSTANT,
+)
 
 
 class JsonKnowledgeBaseRepository:
@@ -32,6 +34,26 @@ class JsonKnowledgeBaseRepository:
             for item in data.get("formulas", data.get("axioms", []))
         ]
 
+        # The declared object catalog is part of the finite domain. Also recover
+        # constants referenced by legacy facts, formulas, and questionnaire data.
+        constants = {
+            Constant(name) for name in data.get("constants", [])
+            if isinstance(name, str) and name.strip()
+        }
+
+        def collect_constants(value):
+            if isinstance(value, dict):
+                if value.get("kind") == "constant" and value.get("name"):
+                    constants.add(Constant(value["name"]))
+                for child in value.values():
+                    collect_constants(child)
+            elif isinstance(value, list):
+                for child in value:
+                    collect_constants(child)
+
+        collect_constants(data)
+        constants.add(Constant(DEFAULT_USER_CONSTANT))
+
         # Backward compatibility only: old production records are translated once
         # into universally quantified implications. They are never kept as rules.
         for index, item in enumerate(data.get("rules", []), start=1):
@@ -52,6 +74,7 @@ class JsonKnowledgeBaseRepository:
             facts=facts,
             description=data.get("description", ""),
             formulas=formulas,
+            constants=constants,
         )
 
     def save(self, knowledge_base, path):
@@ -59,6 +82,7 @@ class JsonKnowledgeBaseRepository:
             "schema_version": 3,
             "name": knowledge_base.name,
             "description": knowledge_base.description,
+            "constants": sorted(item.name for item in knowledge_base.constants),
             "facts": [
                 {"atom": self.atom_to_dict(item.atom), "source": item.source}
                 for item in sorted(knowledge_base.facts, key=repr)
