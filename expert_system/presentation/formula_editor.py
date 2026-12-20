@@ -1,16 +1,16 @@
 import json
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, QTimer
+from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import (
     QComboBox, QDialog, QDialogButtonBox, QFormLayout, QFrame, QGroupBox,
     QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton, QScrollArea,
-    QVBoxLayout, QWidget,
+    QSizePolicy, QVBoxLayout, QWidget,
 )
 
 from expert_system.infrastructure.json_repository import JsonKnowledgeBaseRepository
 from expert_system.domain.terms import DEFAULT_USER_CONSTANT
-from expert_system.inference.formatting import format_formula
-
+from expert_system.inference.formatting import format_formula, format_formula_html, format_formula_pretty
 
 REPOSITORY = JsonKnowledgeBaseRepository()
 
@@ -24,7 +24,28 @@ NODE_LABELS = {
     "forall": "Для всех (∀)",
     "exists": "Существует (∃)",
 }
-LABEL_TO_KIND = {label: kind for kind, label in NODE_LABELS.items()}
+
+# Цвет левой полоски и акцента карточки по типу узла
+NODE_ACCENT = {
+    "atom": "#38bdf8",
+    "not": "#fb7185",
+    "and": "#4ade80",
+    "or": "#fbbf24",
+    "implies": "#a78bfa",
+    "iff": "#f472b6",
+    "forall": "#22d3ee",
+    "exists": "#818cf8",
+}
+
+CHILD_ROLE_LABELS = {
+    ("implies", 0): "ЕСЛИ (посылка)",
+    ("implies", 1): "ТО (заключение)",
+    ("iff", 0): "Левая часть",
+    ("iff", 1): "Правая часть",
+    ("not", 0): "Подформула",
+    ("forall", 0): "Подформула",
+    ("exists", 0): "Подформула",
+}
 
 
 def _atom_predicates(facts):
@@ -38,17 +59,20 @@ def _atom_predicates(facts):
 
 
 class FormulaNodeEditor(QWidget):
-    """Recursive visual editor for one node in a first-order logic formula."""
+    """Рекурсивный визуальный редактор одного узла формулы с цветовой иерархией."""
 
     def __init__(
         self, formula=None, facts=None, constants=None, variables=None,
-        on_remove=None, parent=None,
+        on_remove=None, on_changed=None, depth=0, role_label=None, parent=None,
     ):
         super().__init__(parent)
         self.facts = list(facts or [])
         self.constants = list(dict.fromkeys([DEFAULT_USER_CONSTANT] + list(constants or [])))
         self.variables = list(dict.fromkeys((variables or []) + ["x", "y", "z"]))
         self.on_remove = on_remove
+        self.on_changed = on_changed
+        self.depth = depth
+        self.role_label = role_label
         self.children = []
         self._building = False
 
@@ -57,45 +81,96 @@ class FormulaNodeEditor(QWidget):
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
-        self.card = QGroupBox()
-        self.card.setObjectName("FormulaNode")
-        card_layout = QVBoxLayout(self.card)
-        card_layout.setContentsMargins(12, 10, 12, 12)
-        card_layout.setSpacing(8)
+        outer.setSpacing(4)
 
-        header = QHBoxLayout()
+        self.card = QFrame()
+        self.card.setObjectName("FormulaNode")
+        self.card.setProperty("nodeKind", self.kind)
+        card_layout = QVBoxLayout(self.card)
+        card_layout.setContentsMargins(10, 8, 10, 10)
+        card_layout.setSpacing(6)
+
+        self._accent_bar = QFrame()
+        self._accent_bar.setFixedWidth(4)
+        self._accent_bar.setObjectName("NodeAccent")
+
+        header_row = QHBoxLayout()
+        header_row.setSpacing(8)
+        header_row.addWidget(self._accent_bar)
+
+        header_body = QVBoxLayout()
+        header_body.setSpacing(4)
+
+        if self.role_label:
+            role = QLabel(self.role_label)
+            role.setObjectName("NodeRole")
+            header_body.addWidget(role)
+
+        top = QHBoxLayout()
         self.kind_combo = QComboBox()
         for kind, label in NODE_LABELS.items():
             self.kind_combo.addItem(label, kind)
         index = self.kind_combo.findData(self.kind)
         self.kind_combo.setCurrentIndex(max(0, index))
-        header.addWidget(self.kind_combo, 1)
+        top.addWidget(self.kind_combo, 1)
+
+        depth_badge = QLabel(f"ур. {depth}" if depth else "")
+        depth_badge.setObjectName("DepthBadge")
+        if depth:
+            top.addWidget(depth_badge)
+
         self.remove_button = QPushButton("Удалить")
         self.remove_button.setObjectName("Danger")
         self.remove_button.setVisible(self.on_remove is not None)
         self.remove_button.clicked.connect(self._remove_self)
-        header.addWidget(self.remove_button)
-        card_layout.addLayout(header)
+        top.addWidget(self.remove_button)
+        header_body.addLayout(top)
+
+        header_row.addLayout(header_body, 1)
+        card_layout.addLayout(header_row)
 
         self.fields = QWidget()
         self.fields_layout = QVBoxLayout(self.fields)
-        self.fields_layout.setContentsMargins(0, 0, 0, 0)
-        self.fields_layout.setSpacing(8)
+        self.fields_layout.setContentsMargins(8, 4, 0, 0)
+        self.fields_layout.setSpacing(6)
         card_layout.addWidget(self.fields)
         outer.addWidget(self.card)
 
         self.kind_combo.currentIndexChanged.connect(self._kind_changed)
         self._build_fields(source)
+        self._apply_accent()
+
+    def _notify_changed(self):
+        if self.on_changed and not self._building:
+            self.on_changed()
+
+    def _apply_accent(self):
+        color = NODE_ACCENT.get(self.kind, "#7650bb")
+        self._accent_bar.setStyleSheet(
+            f"QFrame#NodeAccent {{ background: {color}; border-radius: 2px; }}"
+        )
+        self.card.setStyleSheet(
+            f"QFrame#FormulaNode {{"
+            f"  background: #1a1625;"
+            f"  border: 1px solid #342a48;"
+            f"  border-left: 3px solid {color};"
+            f"  border-radius: 12px;"
+            f"}}"
+        )
+        self.card.setProperty("nodeKind", self.kind)
 
     def _remove_self(self):
         if self.on_remove:
             self.on_remove(self)
+            self._notify_changed()
 
     def _kind_changed(self, *_):
         if self._building:
             return
         self.kind = self.kind_combo.currentData()
         self._build_fields(None)
+        self._apply_accent()
+        self._notify_changed()
 
     def _clear_fields(self):
         while self.fields_layout.count():
@@ -103,7 +178,17 @@ class FormulaNodeEditor(QWidget):
             widget = item.widget()
             if widget:
                 widget.deleteLater()
+            elif item.layout():
+                self._clear_layout(item.layout())
         self.children = []
+
+    def _clear_layout(self, layout):
+        while layout.count():
+            item = layout.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+            elif item.layout():
+                self._clear_layout(item.layout())
 
     def _build_fields(self, source):
         self._building = True
@@ -120,25 +205,30 @@ class FormulaNodeEditor(QWidget):
             self.variable_edit.setText(
                 (source or {}).get("variable", {}).get("name", "x")
             )
+            self.variable_edit.textChanged.connect(lambda *_: self._notify_changed())
             form.addRow("Переменная квантора", self.variable_edit)
             self.fields_layout.addLayout(form)
-            self._build_children([((source or {}).get("formula") or {
-                "kind": "atom", "predicate": "", "arguments": []
-            })])
+            self._build_children(
+                [((source or {}).get("formula") or {
+                    "kind": "atom", "predicate": "", "arguments": []
+                })],
+                roles=[CHILD_ROLE_LABELS.get((kind, 0))],
+            )
         elif kind == "not":
             child = (source or {}).get("formula") or {
                 "kind": "atom", "predicate": "", "arguments": []
             }
-            self._build_children([child])
+            self._build_children([child], roles=[CHILD_ROLE_LABELS.get(("not", 0))])
         elif kind in ("and", "or"):
             formulas = (source or {}).get("formulas") or [
                 {"kind": "atom", "predicate": "", "arguments": []},
                 {"kind": "atom", "predicate": "", "arguments": []},
             ]
-            self._build_children(formulas, removable=True)
+            roles = [f"Часть {i + 1}" for i in range(len(formulas))]
+            self._build_children(formulas, removable=True, roles=roles)
             add = QPushButton("＋ Добавить часть выражения")
             add.setObjectName("Secondary")
-            add.clicked.connect(lambda: self._add_child())
+            add.clicked.connect(lambda: self._add_child(role_label=f"Часть {len(self.children) + 1}"))
             self.fields_layout.addWidget(add, alignment=Qt.AlignmentFlag.AlignLeft)
         elif kind in ("implies", "iff"):
             left_key, right_key = (
@@ -150,7 +240,13 @@ class FormulaNodeEditor(QWidget):
             right = (source or {}).get(right_key) or {
                 "kind": "atom", "predicate": "", "arguments": []
             }
-            self._build_children([left, right])
+            self._build_children(
+                [left, right],
+                roles=[
+                    CHILD_ROLE_LABELS.get((kind, 0)),
+                    CHILD_ROLE_LABELS.get((kind, 1)),
+                ],
+            )
 
         self._building = False
 
@@ -162,6 +258,7 @@ class FormulaNodeEditor(QWidget):
         for predicate in _atom_predicates(self.facts):
             self.predicate_combo.addItem(predicate)
         self.predicate_combo.setEditText(source.get("predicate", ""))
+        self.predicate_combo.currentTextChanged.connect(lambda *_: self._notify_changed())
         form.addRow("Предикат", self.predicate_combo)
         self.fields_layout.addLayout(form)
 
@@ -203,6 +300,7 @@ class FormulaNodeEditor(QWidget):
         self.argument_rows = []
         for term in atom.get("arguments", []):
             self._add_argument(term)
+        self._notify_changed()
 
     def _add_argument(self, term=None):
         term = term or {"kind": "variable", "name": "x"}
@@ -221,6 +319,8 @@ class FormulaNodeEditor(QWidget):
         kind.currentIndexChanged.connect(
             lambda *_: self._fill_term_values(value, kind.currentData(), "")
         )
+        kind.currentIndexChanged.connect(lambda *_: self._notify_changed())
+        value.currentTextChanged.connect(lambda *_: self._notify_changed())
         remove = QPushButton("−")
         remove.setObjectName("Danger")
         remove.setFixedWidth(36)
@@ -230,6 +330,7 @@ class FormulaNodeEditor(QWidget):
         layout.addWidget(remove)
         self.arguments_layout.addWidget(row)
         self.argument_rows.append((row, kind, value))
+        self._notify_changed()
 
     def _fill_term_values(self, combo, kind, selected):
         combo.blockSignals(True)
@@ -249,23 +350,31 @@ class FormulaNodeEditor(QWidget):
                 self.arguments_layout.removeWidget(widget)
                 widget.deleteLater()
                 break
+        self._notify_changed()
 
-    def _build_children(self, formulas, removable=False):
-        for formula in formulas:
-            self._add_child(formula, removable=removable)
+    def _build_children(self, formulas, removable=False, roles=None):
+        roles = roles or [None] * len(formulas)
+        for formula, role in zip(formulas, roles):
+            self._add_child(formula, removable=removable, role_label=role)
 
-    def _add_child(self, formula=None, removable=True):
+    def _add_child(self, formula=None, removable=True, role_label=None):
         child_holder = QWidget()
         holder_layout = QVBoxLayout(child_holder)
-        holder_layout.setContentsMargins(12, 0, 0, 0)
+        holder_layout.setContentsMargins(10, 2, 0, 2)
         child = FormulaNodeEditor(
-            formula=formula, facts=self.facts, constants=self.constants,
+            formula=formula,
+            facts=self.facts,
+            constants=self.constants,
             variables=self.variables,
             on_remove=self._remove_child if removable else None,
+            on_changed=self.on_changed,
+            depth=self.depth + 1,
+            role_label=role_label,
         )
         holder_layout.addWidget(child)
         self.fields_layout.addWidget(child_holder)
         self.children.append((child_holder, child))
+        self._notify_changed()
 
     def _remove_child(self, child):
         for index, (holder, widget) in enumerate(self.children):
@@ -274,6 +383,7 @@ class FormulaNodeEditor(QWidget):
                 self.fields_layout.removeWidget(holder)
                 holder.deleteLater()
                 break
+        self._notify_changed()
 
     def to_dict(self):
         kind = self.kind_combo.currentData()
@@ -312,47 +422,82 @@ class FormulaNodeEditor(QWidget):
 
 
 class FormulaBuilderDialog(QDialog):
-    """User-facing recursive constructor; persists the repository's existing formula JSON."""
+    """Конструктор формулы с живым цветным предпросмотром и цветовой иерархией узлов."""
 
     def __init__(self, formula=None, facts=None, constants=None, parent=None):
         super().__init__(parent)
         self.setWindowTitle("Конструктор логической формулы")
-        self.resize(920, 760)
+        self.resize(980, 820)
         self.facts = list(facts or [])
         self.constants = list(dict.fromkeys(constants or []))
 
         layout = QVBoxLayout(self)
+        layout.setSpacing(10)
+
         title = QLabel("Соберите формулу из логических элементов")
         title.setObjectName("DialogTitle")
         layout.addWidget(title)
+
         hint = QLabel(
-            "Выберите тип элемента в каждой строке. Для связок добавляйте вложенные выражения, "
-            "для кванторов задавайте переменную. Скобки формируются автоматически по структуре. "
-            "Константы выбираются из базы, переменные используются вместе с кванторами."
+            "Каждый блок окрашен по типу: предикаты, связки, кванторы. "
+            "Вложенность видна по отступам и уровню. Скобки ставятся автоматически. "
+            "Справа (внизу) — живой предпросмотр с цветами."
         )
         hint.setObjectName("Muted")
         hint.setWordWrap(True)
         layout.addWidget(hint)
 
         legend = QLabel(
-            "Доступно: факт/предикат · НЕ (¬) · И (∧) · ИЛИ (∨) · "
-            "импликация (→) · эквивалентность (↔) · для всех (∀) · существует (∃)."
+            '<span style="color:#38bdf8;">■ предикат</span> &nbsp; '
+            '<span style="color:#fb7185;">■ ¬</span> &nbsp; '
+            '<span style="color:#4ade80;">■ ∧</span> &nbsp; '
+            '<span style="color:#fbbf24;">■ ∨</span> &nbsp; '
+            '<span style="color:#a78bfa;">■ →</span> &nbsp; '
+            '<span style="color:#f472b6;">■ ↔</span> &nbsp; '
+            '<span style="color:#22d3ee;">■ ∀</span> &nbsp; '
+            '<span style="color:#818cf8;">■ ∃</span>'
         )
+        legend.setTextFormat(Qt.TextFormat.RichText)
         legend.setWordWrap(True)
         layout.addWidget(legend)
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         self.root_node = FormulaNodeEditor(
-            formula=formula, facts=self.facts, constants=self.constants,
+            formula=formula,
+            facts=self.facts,
+            constants=self.constants,
+            on_changed=self._schedule_preview,
+            depth=0,
         )
         scroll.setWidget(self.root_node)
         layout.addWidget(scroll, 1)
 
-        self.preview = QLabel("Предпросмотр появится после заполнения формулы.")
-        self.preview.setObjectName("Muted")
+        preview_box = QFrame()
+        preview_box.setObjectName("Surface")
+        preview_layout = QVBoxLayout(preview_box)
+        preview_layout.setContentsMargins(14, 12, 14, 12)
+        preview_layout.setSpacing(6)
+
+        preview_title = QLabel("Предпросмотр")
+        preview_title.setObjectName("SectionTitle")
+        preview_layout.addWidget(preview_title)
+
+        self.preview = QLabel("Заполните формулу — здесь появится цветной вид.")
+        self.preview.setObjectName("ResultText")
+        self.preview.setTextFormat(Qt.TextFormat.RichText)
         self.preview.setWordWrap(True)
-        layout.addWidget(self.preview)
+        self.preview.setMinimumHeight(48)
+        preview_layout.addWidget(self.preview)
+
+        self.preview_pretty = QLabel("")
+        self.preview_pretty.setObjectName("Muted")
+        self.preview_pretty.setWordWrap(True)
+        self.preview_pretty.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        preview_layout.addWidget(self.preview_pretty)
+
+        layout.addWidget(preview_box)
 
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel
@@ -361,11 +506,36 @@ class FormulaBuilderDialog(QDialog):
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
 
+        self._preview_timer = QTimer(self)
+        self._preview_timer.setSingleShot(True)
+        self._preview_timer.setInterval(180)
+        self._preview_timer.timeout.connect(self._update_preview)
+        self._schedule_preview()
+
+    def _schedule_preview(self):
+        self._preview_timer.start()
+
+    def _update_preview(self):
+        try:
+            data = self.root_node.to_dict()
+            formula = REPOSITORY.formula_from_dict(data)
+            html = format_formula_html(formula)
+            self.preview.setText(
+                f'<div style="font-size:14pt; line-height:1.5;">{html}</div>'
+            )
+            pretty = format_formula_pretty(formula)
+            self.preview_pretty.setText(pretty if "\n" in pretty else "")
+        except Exception:
+            self.preview.setText(
+                '<span style="color:#aaa1ba;">Формула ещё неполная или содержит ошибки…</span>'
+            )
+            self.preview_pretty.setText("")
+
     def _validate_and_accept(self):
         try:
             data = self.root_node.to_dict()
             formula = REPOSITORY.formula_from_dict(data)
-            self.preview.setText(format_formula(formula))
+            self.preview.setText(format_formula_html(formula))
             self._formula = data
             self.accept()
         except Exception as error:
