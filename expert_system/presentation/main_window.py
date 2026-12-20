@@ -560,10 +560,13 @@ class ProofGraphView(QGraphicsView):
             x, y = positions[key]
             width, height = dimensions[key]
             background, border = palette[node["kind"]]
+            # Keep card geometry local to the item. Child text coordinates are
+            # relative to the card, while the card itself is positioned in the scene.
             card_path = QPainterPath()
-            card_path.addRoundedRect(QRectF(x, y, width, height), 13, 13)
+            card_path.addRoundedRect(QRectF(0, 0, width, height), 13, 13)
             card = self.graph_scene.addPath(
                 card_path, QPen(QColor(border), 1.5), QBrush(QColor(background)))
+            card.setPos(x, y)
             card.setZValue(1)
             text_item = QGraphicsTextItem(card)
             text_item.setHtml(node["html"])
