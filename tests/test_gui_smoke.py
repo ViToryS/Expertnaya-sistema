@@ -767,3 +767,41 @@ def test_backward_proof_keeps_goal_to_fact_trace():
     assert any("ЕСЛИ" in html and "ТО" in html for html in graph_text)
     dialog.close()
     app.processEvents()
+
+
+def test_formula_editor_detaches_old_fields_when_switching_to_quantifier():
+    from expert_system.presentation.formula_editor import FormulaBuilderDialog
+
+    app = QApplication.instance() or QApplication([])
+    dialog = FormulaBuilderDialog()
+    node = dialog.root_node
+
+    old_predicate_combo = node.predicate_combo
+    old_arguments_group = node.arguments_group
+    node.kind_combo.setCurrentIndex(node.kind_combo.findData("forall"))
+    app.processEvents()
+
+    assert node.variable_edit.text() == "x"
+    assert node.fields_layout.count() == 2
+    assert old_predicate_combo.parent() is None
+    assert old_arguments_group.parent() is None
+    assert not old_predicate_combo.isVisible()
+    assert not old_arguments_group.isVisible()
+
+    old_variable_edit = node.variable_edit
+    node.kind_combo.setCurrentIndex(node.kind_combo.findData("atom"))
+    app.processEvents()
+    assert old_variable_edit.parent() is None
+    assert not old_variable_edit.isVisible()
+
+    node.kind_combo.setCurrentIndex(node.kind_combo.findData("forall"))
+    app.processEvents()
+    assert node.fields_layout.count() == 2
+    assert node.variable_edit.parent() is node.fields
+    assert len([
+        widget for widget in node.fields.findChildren(type(node.variable_edit))
+        if widget is node.variable_edit
+    ]) == 1
+
+    dialog.close()
+    app.processEvents()
