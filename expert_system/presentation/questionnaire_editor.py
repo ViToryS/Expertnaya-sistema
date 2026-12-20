@@ -83,8 +83,9 @@ class QuestionnaireQuestionDialog(QDialog):
         self.fact_group = QGroupBox("Какой факт проверяет вопрос?")
         fact_layout = QVBoxLayout(self.fact_group)
         fact_hint = QLabel(
-            "Предикат должен использоваться в фактах или формулах. "
-            "Число аргументов определяется автоматически."
+            "Предикат выбирается из автоматически сформированного каталога базы знаний. "
+            "Каталог учитывает формулы, исходные факты и другие вопросы анкеты; "
+            "число аргументов определяется автоматически."
         )
         fact_hint.setObjectName("Muted")
         fact_hint.setWordWrap(True)
