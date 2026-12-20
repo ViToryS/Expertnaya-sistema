@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, QSize, QRect
 from PyQt6.QtGui import QColor, QGuiApplication, QFontMetrics
 from PyQt6.QtWidgets import (
     QMainWindow, QWidget, QHBoxLayout, QVBoxLayout, QFrame, QLabel, QPushButton,
@@ -9,7 +9,7 @@ from PyQt6.QtWidgets import (
     QDialog, QDialogButtonBox, QSplitter, QListWidget, QListWidgetItem,
     QFormLayout, QInputDialog, QTabWidget, QProgressBar, QRadioButton,
     QButtonGroup, QLineEdit, QGroupBox, QLayout, QSizePolicy,
-    QGraphicsDropShadowEffect, QSize, QRect
+    QGraphicsDropShadowEffect
 )
 
 from expert_system.infrastructure.json_repository import JsonKnowledgeBaseRepository
