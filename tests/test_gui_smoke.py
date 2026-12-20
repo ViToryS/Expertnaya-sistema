@@ -89,13 +89,23 @@ def test_formula_builder_round_trips_quantifiers_and_connectives():
     dialog = FormulaBuilderDialog(formula, facts=facts, constants=["A"])
     assert dialog.formula_data() == formula
     assert dialog.root_node.kind_combo.currentData() == "forall"
-    quantifier_variable = dialog.root_node.variable_combo
-    assert not quantifier_variable.isEditable()
-    assert [quantifier_variable.itemText(i) for i in range(quantifier_variable.count())] == [
-        "x", "y", "z"
+    quantifier_variable = dialog.root_node.variable_edit
+    assert quantifier_variable.text() == "x"
+    assert not hasattr(dialog.root_node, "variable_combo")
+    atom = dialog.root_node.children[0][1].children[0][1]
+    argument_combo = atom.argument_rows[0][1]
+    assert not argument_combo.isEditable()
+    assert [argument_combo.itemText(i) for i in range(argument_combo.count())] == ["x"]
+    assert argument_combo.currentText() == "x"
+
+    quantifier_variable.setText("y")
+    assert [argument_combo.itemText(i) for i in range(argument_combo.count())] == [
+        "x", "y"
     ]
-    assert quantifier_variable.currentText() == "x"
-    assert not hasattr(dialog.root_node, "variable_edit")
+    assert argument_combo.currentText() == "x"
+    assert dialog.formula_data()["formula"]["antecedent"]["formulas"][0]["arguments"] == [
+        {"kind": "variable", "name": "x"}
+    ]
     assert dialog.root_node.children[0][1].kind_combo.currentData() == "implies"
     dialog.close()
     app.processEvents()
