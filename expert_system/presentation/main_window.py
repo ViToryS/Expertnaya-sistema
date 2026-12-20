@@ -19,7 +19,7 @@ from expert_system.domain.formulas import (
     QuantifiedFormula,
 )
 from expert_system.domain.knowledge_base import Fact
-from expert_system.domain.terms import Constant
+from expert_system.domain.terms import Constant, DEFAULT_USER_CONSTANT
 from expert_system.presentation.formula_editor import FormulaBuilderDialog
 from expert_system.presentation.questionnaire_editor import QuestionnaireQuestionDialog
 
@@ -59,10 +59,16 @@ class JsonEditorDialog(QDialog):
         try:
             data = json.loads(self.editor.toPlainText())
             kb = REPOSITORY.load_data(data)
+            data.setdefault("constants", [])
+            if DEFAULT_USER_CONSTANT not in data["constants"]:
+                data["constants"].insert(0, DEFAULT_USER_CONSTANT)
             data["formulas"] = [{"formula": REPOSITORY.formula_to_dict(item)} for item in kb.formulas]
             data.pop("rules", None)
             data.pop("axioms", None)
             data["schema_version"] = 3
+            data.setdefault("constants", [])
+            if DEFAULT_USER_CONSTANT not in data["constants"]:
+                data["constants"].insert(0, DEFAULT_USER_CONSTANT)
             write_data(self.path, data)
             self.accept()
         except Exception as error:
@@ -76,7 +82,7 @@ class FactDialog(QDialog):
         super().__init__(parent)
         self.setWindowTitle("Факт")
         self.resize(620, 420)
-        self.constants = list(dict.fromkeys(constants or []))
+        self.constants = list(dict.fromkeys([DEFAULT_USER_CONSTANT] + list(constants or [])))
         self.add_constant_callback = add_constant_callback
         self.argument_rows = []
 
@@ -118,7 +124,7 @@ class FactDialog(QDialog):
                     self.constants.append(name)
                 self.add_argument_row(name)
         else:
-            self.add_argument_row()
+            self.add_argument_row(DEFAULT_USER_CONSTANT)
 
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel
@@ -781,6 +787,7 @@ class KnowledgeBasePage(QWidget):
         try:
             self.path = Path(path)
             self.data = json.loads(self.path.read_text(encoding="utf-8"))
+            self._ensure_default_constant()
             # Normalize legacy production records into formulas immediately.
             kb = REPOSITORY.load_data(self.data)
             self.data["formulas"] = [{"formula": REPOSITORY.formula_to_dict(item)} for item in kb.formulas]
@@ -818,8 +825,16 @@ class KnowledgeBasePage(QWidget):
         for name in self._known_constants():
             self.constant_list.addItem(name)
 
+    def _ensure_default_constant(self):
+        constants = self.data.setdefault("constants", [])
+        if DEFAULT_USER_CONSTANT not in constants:
+            constants.insert(0, DEFAULT_USER_CONSTANT)
+
     def _known_constants(self):
-        names = list(self.data.get("constants", []))
+        names = [DEFAULT_USER_CONSTANT]
+        for name in self.data.get("constants", []):
+            if name not in names:
+                names.append(name)
 
         def collect(value):
             if isinstance(value, dict):
@@ -924,6 +939,12 @@ class KnowledgeBasePage(QWidget):
         if not self._require_data() or self.constant_list.currentRow() < 0:
             return
         old_name = self.constant_list.currentItem().text()
+        if old_name == DEFAULT_USER_CONSTANT:
+            QMessageBox.information(
+                self, "Системная константа",
+                "Константа «Пользователь» создаётся автоматически и не может быть переименована."
+            )
+            return
         new_name, ok = QInputDialog.getText(
             self, "Изменить константу", "Имя константы:", text=old_name
         )
@@ -958,6 +979,12 @@ class KnowledgeBasePage(QWidget):
         if not self._require_data() or self.constant_list.currentRow() < 0:
             return
         name = self.constant_list.currentItem().text()
+        if name == DEFAULT_USER_CONSTANT:
+            QMessageBox.information(
+                self, "Системная константа",
+                "Константа «Пользователь» создаётся автоматически и не может быть удалена."
+            )
+            return
         used_in_facts = any(
             term.get("kind") == "constant" and term.get("name") == name
             for fact in self.data.get("facts", [])
@@ -1058,6 +1085,7 @@ class KnowledgeBasePage(QWidget):
         if not self._require_data():
             return
         try:
+            self._ensure_default_constant()
             self.data.pop("rules", None)
             self.data["schema_version"] = 3
             REPOSITORY.load_data(self.data)
@@ -1102,7 +1130,7 @@ class KnowledgeBasePage(QWidget):
             "name": Path(path).stem,
             "description": "Новая база знаний на основе логики предикатов первого порядка.",
             "facts": [],
-            "constants": [],
+            "constants": [DEFAULT_USER_CONSTANT],
             "formulas": [],
             "questionnaire": {"questions": []},
         }

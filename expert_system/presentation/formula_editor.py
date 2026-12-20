@@ -8,6 +8,7 @@ from PyQt6.QtWidgets import (
 )
 
 from expert_system.infrastructure.json_repository import JsonKnowledgeBaseRepository
+from expert_system.domain.terms import DEFAULT_USER_CONSTANT
 from expert_system.inference.formatting import format_formula
 
 
@@ -45,7 +46,7 @@ class FormulaNodeEditor(QWidget):
     ):
         super().__init__(parent)
         self.facts = list(facts or [])
-        self.constants = list(dict.fromkeys(constants or []))
+        self.constants = list(dict.fromkeys([DEFAULT_USER_CONSTANT] + list(constants or [])))
         self.variables = list(dict.fromkeys((variables or []) + ["x", "y", "z"]))
         self.on_remove = on_remove
         self.children = []

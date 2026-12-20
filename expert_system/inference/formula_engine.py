@@ -12,7 +12,7 @@ UNKNOWN = None
 
 
 def collect_constants(knowledge_base):
-    constants = set()
+    constants = set(getattr(knowledge_base, "constants", set()))
 
     def term(item):
         if isinstance(item, Constant):
