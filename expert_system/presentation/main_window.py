@@ -2,12 +2,14 @@ import json
 from pathlib import Path
 
 from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import (
     QMainWindow, QWidget, QHBoxLayout, QVBoxLayout, QFrame, QLabel, QPushButton,
     QStackedWidget, QComboBox, QMessageBox, QFileDialog, QPlainTextEdit,
     QDialog, QDialogButtonBox, QSplitter, QListWidget, QListWidgetItem,
     QFormLayout, QInputDialog, QTabWidget, QProgressBar, QRadioButton,
-    QButtonGroup, QScrollArea, QLineEdit, QGroupBox, QLayout, QSizePolicy
+    QButtonGroup, QScrollArea, QLineEdit, QGroupBox, QLayout, QSizePolicy,
+    QGraphicsDropShadowEffect
 )
 
 from expert_system.infrastructure.json_repository import JsonKnowledgeBaseRepository
@@ -34,6 +36,14 @@ def atom_text(atom):
 
 def write_data(path, data):
     Path(path).write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def apply_surface_shadow(widget, blur=34, opacity=72, y_offset=10):
+    shadow = QGraphicsDropShadowEffect(widget)
+    shadow.setBlurRadius(blur)
+    shadow.setColor(QColor(124, 92, 210, opacity))
+    shadow.setOffset(0, y_offset)
+    widget.setGraphicsEffect(shadow)
 
 
 class JsonEditorDialog(QDialog):
@@ -342,26 +352,29 @@ class QuestionnairePage(QWidget):
         outer.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
         header = QHBoxLayout()
         titles = QVBoxLayout()
-        title = QLabel("Логический анализ")
+        title = QLabel("Консультация")
         title.setObjectName("PageTitle")
-        subtitle = QLabel("Исходные факты, формальные формулы и доказательство логических следствий")
+        subtitle = QLabel("Ответьте на вопросы и получите логический вывод")
         subtitle.setObjectName("Muted")
         titles.addWidget(title)
         titles.addWidget(subtitle)
         header.addLayout(titles, 1)
         self.base_combo = QComboBox()
-        self.base_combo.setMinimumWidth(280)
+        self.base_combo.setObjectName("BaseSelector")
+        self.base_combo.setMinimumWidth(300)
         self.base_combo.currentIndexChanged.connect(self.load_selected_base)
         header.addWidget(self.base_combo)
         outer.addLayout(header)
 
         self.question_card = QFrame()
         self.question_card.setObjectName("Surface")
+        self.question_card.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        apply_surface_shadow(self.question_card, blur=42, opacity=76, y_offset=12)
         qlayout = QVBoxLayout(self.question_card)
         qlayout.setContentsMargins(28, 24, 28, 26)
         qlayout.setSpacing(18)
         top = QHBoxLayout()
-        self.question_step = QLabel("ГОТОВО К РАБОТЕ")
+        self.question_step = QLabel("БАЗА ЗНАНИЙ")
         self.question_step.setObjectName("Eyebrow")
         top.addWidget(self.question_step)
         top.addStretch()
@@ -373,7 +386,7 @@ class QuestionnairePage(QWidget):
         self.progress.setTextVisible(False)
         self.progress.setFixedHeight(7)
         qlayout.addWidget(self.progress)
-        self.question_label = QLabel("Выберите базу знаний. Можно запустить вывод по сохранённым фактам или пройти анкету.")
+        self.question_label = QLabel("Выберите базу знаний, чтобы начать работу.")
         self.question_label.setObjectName("QuestionTitle")
         self.question_label.setWordWrap(True)
         qlayout.addWidget(self.question_label)
@@ -385,9 +398,11 @@ class QuestionnairePage(QWidget):
         actions = QHBoxLayout()
         self.question_action = QPushButton("Начать анкету")
         self.question_action.setObjectName("Secondary")
+        self.question_action.setEnabled(False)
         self.question_action.clicked.connect(self.next_action)
         self.run_button = QPushButton("Выполнить вывод")
         self.run_button.setObjectName("Primary")
+        self.run_button.setEnabled(False)
         self.run_button.clicked.connect(self.run_inference)
         actions.addWidget(self.question_action)
         actions.addStretch()
@@ -397,9 +412,10 @@ class QuestionnairePage(QWidget):
 
         settings = QHBoxLayout()
         method_box = QVBoxLayout()
-        method_label = QLabel("Стратегия доказательства")
-        method_label.setObjectName("Eyebrow")
+        method_label = QLabel("Стратегия вывода")
+        method_label.setObjectName("FieldLabel")
         self.method_combo = QComboBox()
+        self.method_combo.setObjectName("FieldCombo")
         for key, label in METHODS.items():
             self.method_combo.addItem(label, key)
         self.method_combo.currentIndexChanged.connect(self.update_goals)
@@ -407,9 +423,10 @@ class QuestionnairePage(QWidget):
         method_box.addWidget(self.method_combo)
         settings.addLayout(method_box, 1)
         goal_box = QVBoxLayout()
-        goal_label = QLabel("Цель для обратного вывода")
-        goal_label.setObjectName("Eyebrow")
+        goal_label = QLabel("Цель доказательства")
+        goal_label.setObjectName("FieldLabel")
         self.goal_combo = QComboBox()
+        self.goal_combo.setObjectName("FieldCombo")
         goal_box.addWidget(goal_label)
         goal_box.addWidget(self.goal_combo)
         settings.addLayout(goal_box, 2)
@@ -417,6 +434,8 @@ class QuestionnairePage(QWidget):
 
         self.result_card = QFrame()
         self.result_card.setObjectName("ResultSurface")
+        self.result_card.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        apply_surface_shadow(self.result_card, blur=30, opacity=54, y_offset=8)
         result_layout = QVBoxLayout(self.result_card)
         result_layout.setContentsMargins(26, 22, 26, 22)
         result_header = QHBoxLayout()
@@ -430,7 +449,7 @@ class QuestionnairePage(QWidget):
         self.details_button.clicked.connect(self.show_details)
         result_header.addWidget(self.details_button)
         result_layout.addLayout(result_header)
-        self.result_label = QLabel("Результаты логического вывода появятся здесь.")
+        self.result_label = QLabel("Здесь появится результат работы механизма вывода.")
         self.result_label.setObjectName("ResultText")
         self.result_label.setWordWrap(True)
         result_layout.addWidget(self.result_label)
@@ -459,24 +478,57 @@ class QuestionnairePage(QWidget):
         self.base_combo.blockSignals(False)
         self.load_selected_base()
 
+    def reset_page_state(self):
+        """Clear all transient consultation state before another base is shown."""
+        self.questions = []
+        self.answers = {}
+        self.index = 0
+        self.group = None
+        self.last_details = []
+        self.active_kb = None
+        self.active_data = None
+        self._clear_answers()
+        self.progress.setRange(0, 100)
+        self.progress.setValue(0)
+        self.question_step.setText("БАЗА ЗНАНИЙ")
+        self.progress_label.setText("Выберите базу знаний")
+        self.question_label.setText("Выберите базу знаний, чтобы начать работу.")
+        self.question_action.setText("Начать анкету")
+        self.question_action.setEnabled(False)
+        self.run_button.setEnabled(False)
+        self.method_combo.setCurrentIndex(0)
+        self.goal_combo.clear()
+        self.goal_combo.setEnabled(False)
+        self.result_label.setText("Здесь появится результат работы механизма вывода.")
+        self.derived_list.clear()
+        self.details_button.setEnabled(False)
+
     def load_selected_base(self, *_):
+        self.reset_page_state()
         path = self.base_combo.currentData()
         if not path:
-            self.active_kb = None
-            self.active_data = None
-            self.goal_combo.clear()
-            self.progress_label.setText("Нет выбранной базы")
+            self.progress_label.setText("Нет доступной базы")
+            self.question_label.setText("Создайте или импортируйте базу знаний в конструкторе.")
             return
         try:
             self.active_data = json.loads(Path(path).read_text(encoding="utf-8"))
             self.active_kb = REPOSITORY.load_data(self.active_data)
             self.populate_goals()
+            question_count = len(self.active_data.get("questionnaire", {}).get("questions", []))
             self.progress_label.setText(
-                f"{len(self.active_kb.facts)} фактов · {len(self.active_kb.formulas)} формул"
+                f"{len(self.active_kb.facts)} фактов · {len(self.active_kb.formulas)} формул · {question_count} вопросов"
             )
+            self.question_step.setText("БАЗА ВЫБРАНА")
+            self.question_label.setText(
+                "База знаний загружена. Можно пройти анкету или запустить вывод по уже сохранённым фактам."
+            )
+            self.question_action.setEnabled(question_count > 0)
+            self.run_button.setEnabled(True)
         except Exception as error:
             self.active_kb = None
-            self.result_label.setText(f"Ошибка загрузки базы: {error}")
+            self.active_data = None
+            self.progress_label.setText("Не удалось загрузить базу")
+            self.question_label.setText(f"Ошибка загрузки базы: {error}")
 
     def populate_goals(self):
         self.goal_combo.clear()
@@ -694,14 +746,15 @@ class KnowledgeBasePage(QWidget):
         titles = QVBoxLayout()
         title = QLabel("Конструктор знаний")
         title.setObjectName("PageTitle")
-        subtitle = QLabel("Управление фактами, формулами первого порядка и вопросами анкеты")
+        subtitle = QLabel("Факты, формулы, вопросы и константы")
         subtitle.setObjectName("Muted")
         titles.addWidget(title)
         titles.addWidget(subtitle)
         heading.addLayout(titles, 1)
-        self.import_button = QPushButton("Импорт JSON")
+        self.import_button = QPushButton("Импортировать")
+        self.import_button.setObjectName("Secondary")
         self.import_button.clicked.connect(self.import_json)
-        self.new_button = QPushButton("Новая база")
+        self.new_button = QPushButton("＋ Новая база")
         self.new_button.setObjectName("Primary")
         self.new_button.clicked.connect(self.create_database)
         heading.addWidget(self.import_button)
@@ -710,14 +763,18 @@ class KnowledgeBasePage(QWidget):
 
         split = QSplitter()
         split.setObjectName("EditorSplit")
+        split.setHandleWidth(8)
         self.items = QListWidget()
         self.items.setObjectName("DatabaseList")
+        self.items.setMinimumWidth(230)
         self.items.currentItemChanged.connect(self.select_database)
         split.addWidget(self.items)
 
-        right = QWidget()
+        right = QFrame()
+        right.setObjectName("EditorWorkspace")
         right_layout = QVBoxLayout(right)
-        right_layout.setContentsMargins(8, 0, 0, 0)
+        right_layout.setContentsMargins(22, 18, 18, 18)
+        right_layout.setSpacing(16)
         self.db_title = QLabel("Выберите базу знаний")
         self.db_title.setObjectName("SectionTitle")
         right_layout.addWidget(self.db_title)
@@ -743,7 +800,7 @@ class KnowledgeBasePage(QWidget):
         self.delete_db_button = QPushButton("Удалить базу")
         self.delete_db_button.setObjectName("Danger")
         self.delete_db_button.clicked.connect(self.delete_database)
-        self.save_button = QPushButton("Сохранить изменения")
+        self.save_button = QPushButton("Сохранить")
         self.save_button.setObjectName("Primary")
         self.save_button.clicked.connect(self.save)
         bottom.addWidget(self.json_button)
@@ -1209,7 +1266,7 @@ class MainWindow(QMainWindow):
         self.database_dir.mkdir(exist_ok=True)
         self.setWindowTitle("Forma — формально-логическая экспертная система")
         self.resize(1480, 960)
-        self.setMinimumSize(1120, 760)
+        self.setMinimumSize(1080, 720)
 
         central = QWidget()
         layout = QHBoxLayout(central)
@@ -1243,8 +1300,8 @@ class MainWindow(QMainWindow):
             side.addWidget(button)
             self.nav.append(button)
         side.addStretch()
-        footer = QLabel("FIRST-ORDER LOGIC\nFORMULAS · PROOFS")
-        footer.setObjectName("Muted")
+        footer = QLabel("ЛОГИЧЕСКАЯ СИСТЕМА\nФАКТЫ · ФОРМУЛЫ · ВЫВОД")
+        footer.setObjectName("SidebarFooter")
         side.addWidget(footer)
         layout.addWidget(sidebar)
         layout.addWidget(self.stack, 1)
