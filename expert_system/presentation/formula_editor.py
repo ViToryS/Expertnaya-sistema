@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import (
 
 from expert_system.infrastructure.json_repository import JsonKnowledgeBaseRepository
 from expert_system.domain.terms import DEFAULT_USER_CONSTANT
-from expert_system.inference.formatting import format_formula, format_formula_html, format_formula_pretty
+from expert_system.inference.formatting import format_formula, format_formula_html
 
 REPOSITORY = JsonKnowledgeBaseRepository()
 
@@ -534,12 +534,6 @@ class FormulaBuilderDialog(QDialog):
         self.preview.setMinimumHeight(48)
         preview_layout.addWidget(self.preview)
 
-        self.preview_pretty = QLabel("")
-        self.preview_pretty.setObjectName("Muted")
-        self.preview_pretty.setWordWrap(True)
-        self.preview_pretty.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        preview_layout.addWidget(self.preview_pretty)
-
         layout.addWidget(preview_box)
 
         buttons = QDialogButtonBox(
@@ -566,13 +560,12 @@ class FormulaBuilderDialog(QDialog):
             self.preview.setText(
                 f'<div style="font-size:14pt; line-height:1.5;">{html}</div>'
             )
-            pretty = format_formula_pretty(formula)
-            self.preview_pretty.setText(pretty if "\n" in pretty else "")
+
         except Exception:
             self.preview.setText(
                 '<span style="color:#aaa1ba;">Формула ещё неполная или содержит ошибки…</span>'
             )
-            self.preview_pretty.setText("")
+
 
     def _validate_and_accept(self):
         try:
