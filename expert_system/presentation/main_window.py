@@ -56,8 +56,10 @@ class JsonEditorDialog(QDialog):
     def save(self):
         try:
             data = json.loads(self.editor.toPlainText())
-            REPOSITORY.load_data(data)
+            kb = REPOSITORY.load_data(data)
+            data["formulas"] = [{"formula": REPOSITORY.formula_to_dict(item)} for item in kb.formulas]
             data.pop("rules", None)
+            data.pop("axioms", None)
             data["schema_version"] = 3
             write_data(self.path, data)
             self.accept()
