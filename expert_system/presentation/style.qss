@@ -1,4 +1,4 @@
-/* Forma — modern 2026 Telegram-inspired dark violet UI */
+/* Forma — minimal dark violet interface */
 
 * {
     font-family: "Segoe UI Variable", "Segoe UI", "Inter", system-ui, sans-serif;
@@ -25,9 +25,9 @@ QFrame#Sidebar {
 
 QLabel#Brand {
     color: #ffffff;
-    font-size: 28px;
+    font-size: 20px;
     font-weight: 700;
-    letter-spacing: -0.5px;
+    letter-spacing: -0.3px;
     padding: 0;
 }
 
@@ -45,9 +45,9 @@ QLabel#Muted {
 
 QLabel#PageTitle {
     color: #f5f2fa;
-    font-size: 22px;
+    font-size: 19px;
     font-weight: 700;
-    letter-spacing: -0.3px;
+    letter-spacing: -0.2px;
 }
 
 QLabel#SectionTitle {
@@ -65,10 +65,10 @@ QLabel#DialogTitle {
 
 QLabel#QuestionTitle {
     color: #ffffff;
-    font-size: 18px;
+    font-size: 16px;
     font-weight: 600;
-    padding: 4px 0;
-    line-height: 1.35;
+    padding: 2px 0;
+    line-height: 1.25;
 }
 
 QLabel#ResultText {
@@ -186,7 +186,8 @@ QPushButton#NavButton {
     background: transparent;
     border: 1px solid transparent;
     border-radius: 10px;
-    padding: 11px 14px;
+    padding: 10px 12px;
+    min-height: 22px;
     font-weight: 600;
     font-size: 13px;
 }
@@ -200,6 +201,22 @@ QPushButton#NavButton:checked {
     color: #ffffff;
     background: #2a2436;
     border-color: #4e3f6a;
+}
+
+QPushButton#SidebarToggle {
+    color: #c9b9eb;
+    background: #211c2b;
+    border: 1px solid #393047;
+    border-radius: 11px;
+    padding: 0;
+    font-size: 19px;
+    font-weight: 500;
+}
+
+QPushButton#SidebarToggle:hover {
+    color: #ffffff;
+    background: #302741;
+    border-color: #69548c;
 }
 
 /* Inputs */
@@ -267,8 +284,14 @@ QListWidget::item:selected {
     border-color: #6b5490;
 }
 
+QListWidget#DatabaseList {
+    padding: 5px;
+}
+
 QListWidget#DatabaseList::item {
-    padding: 12px 11px;
+    padding: 10px 9px;
+    margin: 3px 2px;
+    text-align: left;
 }
 
 QListWidget#FormulaList {
