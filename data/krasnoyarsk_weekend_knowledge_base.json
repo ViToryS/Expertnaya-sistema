@@ -1,0 +1,3155 @@
+{
+  "schema_version": 3,
+  "name": "Выходные в Красноярске: подбор отдыха и достопримечательностей",
+  "description": "Многоэтапная экспертная база знаний для подбора достопримечательностей и вариантов проведения выходного дня в Красноярске. Ответы анкеты задают исходные факты о возрасте, интересах, физической активности, составе компании, времени, бюджете и способе передвижения. Формулы последовательно выводят предпочтительный формат отдыха, тип маршрута и рекомендации конкретных мест. Возраст не используется как единственный критерий физической нагрузки. Сезонность, режим работы, стоимость и доступность активностей перед посещением необходимо проверять отдельно.",
+  "constants": [
+    "Пользователь"
+  ],
+  "facts": [],
+  "formulas": [
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "or",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "ФизическиАктивен",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "ЛюбитДолгиеПрогулки",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "ЛюбитПоходы",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "ЛюбитЭкстрим",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "ПодходитАктивныйОтдых",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Регулярная активность, любовь к длительным прогулкам, походам или экстриму указывают на готовность рассматривать активный отдых."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "Старше40",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "not",
+                "formula": {
+                  "kind": "atom",
+                  "predicate": "ФизическиАктивен",
+                  "arguments": [
+                    {
+                      "kind": "variable",
+                      "name": "x"
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "not",
+                "formula": {
+                  "kind": "atom",
+                  "predicate": "ЛюбитДолгиеПрогулки",
+                  "arguments": [
+                    {
+                      "kind": "variable",
+                      "name": "x"
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "atom",
+                "predicate": "ПредпочитаетСпокойныйОтдых",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "ПодходитСпокойныйОтдых",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Возраст старше 40 лет учитывается только вместе с отсутствием привычки к нагрузкам и явным предпочтением спокойного отдыха."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "or",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "ПредпочитаетСпокойныйОтдых",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "ИзбегаетСложныхМаршрутов",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "НуженНевысокийТемп",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Предпочтение спокойного отдыха или отказ от сложных маршрутов указывают на необходимость невысокого темпа."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "or",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "ИнтересуетсяПриродой",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "ЛюбитПанорамы",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "ИнтересКПрироднымВидам",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Интерес к природным пейзажам или панорамам формирует запрос на видовые природные места."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "or",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "ИнтересуетсяИсторией",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "ИнтересуетсяКультурой",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "ЛюбитЭкскурсии",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "ИнтересКПознавательнойПрограмме",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "История, музеи и экскурсии указывают на интерес к познавательной программе."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "or",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "ПутешествуетСДетьми",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "ПутешествуетСДрузьями",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "ПланируетГрупповойОтдых",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Отдых с детьми или друзьями предполагает подбор подходящего группового формата."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "or",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "ЕстьПараЧасов",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "ИзбегаетСложныхМаршрутов",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "НуженКороткийМаршрут",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Ограниченное время или нежелание проходить сложные маршруты делают предпочтительными короткие варианты."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "or",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "ОграниченныйБюджет",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "НуженОбщественныйТранспорт",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "ВажнаДоступность",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Ограниченный бюджет или зависимость от общественного транспорта повышают значимость доступности места."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "or",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "ИнтересуетсяЖивотными",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "ИнтересуетсяНаукой",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "ИнтересКПознавательнымОбъектам",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Интерес к животным или науке позволяет предложить познавательные объекты."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "ИнтересКПрироднымВидам",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "ПодходитАктивныйОтдых",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "НуженАктивныйПриродныйМаршрут",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Сочетание интереса к природе и готовности к нагрузке формирует запрос на активный природный маршрут."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "ИнтересКПрироднымВидам",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "НуженНевысокийТемп",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "НужнаСпокойнаяПрироднаяПрогулка",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Природные виды можно предложить и в спокойном формате, без сложного подъёма."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "ИнтересКПознавательнойПрограмме",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "НуженКороткийМаршрут",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "НужнаКомпактнаяКультурнаяПрограмма",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "При ограниченном времени лучше предложить компактную культурную программу."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "ПутешествуетСДетьми",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "ИнтересКПознавательнымОбъектам",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "НужнаСемейнаяПознавательнаяПрограмма",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Семейный формат и познавательный интерес указывают на объекты, интересные детям и взрослым."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "ПутешествуетСДетьми",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "НуженНевысокийТемп",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "НуженСемейныйМаршрутБезСложногоПодъема",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "При поездке с детьми и предпочтении спокойного темпа важны доступность и отсутствие сложного подъёма."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "ПланируетГрупповойОтдых",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "ПодходитАктивныйОтдых",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "ПодходитГрупповаяАктивность",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Групповому отдыху с готовностью к нагрузке подходят совместные активности."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "ИнтересуетсяЗимнимСпортом",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "ПодходитАктивныйОтдых",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "ПодходитЗимняяАктивность",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Интерес к зимнему спорту и готовность к нагрузке позволяют предложить зимние активности."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "ИнтересуетсяВелосипедом",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "ПодходитАктивныйОтдых",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "ПодходитВелопрогулка",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Интерес к велосипеду и активный формат указывают на велопрогулку."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "ЛюбитВоду",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "НуженНевысокийТемп",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "ПодходитПрогулкаУВоды",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Интерес к воде при спокойном темпе подходит для прогулки по набережной."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "ИнтересуетсяВоднымиАктивностями",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "ПодходитАктивныйОтдых",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "ПодходитВоднаяАктивность",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Интерес к водным занятиям вместе с активным форматом указывает на водную активность."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "ИнтересуетсяГородскойСредой",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "ИнтересКПознавательнойПрограмме",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "ПодходитГородскойКультурныйМаршрут",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Интерес к городской среде и познавательной программе подходит для городского культурного маршрута."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "ЛюбитФотографии",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "ИнтересКПрироднымВидам",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "ВажныВидовыеТочки",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Интерес к фотографии и природным видам делает важными смотровые и панорамные точки."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "ЕстьЦелыйДень",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "ПодходитАктивныйОтдых",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "МожноПредложитьМаршрутНаДень",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Наличие целого дня позволяет рассматривать протяжённые маршруты и несколько активностей."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "НужнаСемейнаяПознавательнаяПрограмма",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "ИнтересуетсяНаукой",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "РекомендуетсяНьютонПарк",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Семейный интерес к науке позволяет предложить интерактивный музей «Ньютон Парк»."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "НуженСемейныйМаршрутБезСложногоПодъема",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "ИнтересуетсяЖивотными",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "РекомендуетсяРоевРучей",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Семейный познавательный отдых с интересом к животным подходит для парка флоры и фауны «Роев ручей»."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "НужнаСпокойнаяПрироднаяПрогулка",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "ПутешествуетСДетьми",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "РекомендуетсяПаркТатышев",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Для спокойной семейной прогулки на природе подходит остров Татышев."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "НужнаСпокойнаяПрироднаяПрогулка",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "ЛюбитВоду",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "РекомендуетсяНабережнаяЕнисея",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Спокойная прогулка с интересом к воде подходит для набережной Енисея."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "НуженАктивныйПриродныйМаршрут",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "ЛюбитПоходы",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "РекомендуютсяКрасноярскиеСтолбы",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Для активного любителя природы и походов подходят маршруты национального парка «Красноярские Столбы»."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "НуженАктивныйПриродныйМаршрут",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "ВажныВидовыеТочки",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "РекомендуетсяТоргашинскийХребет",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Активный природный маршрут с панорамными видами можно связать с Торгашинским хребтом."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "ИнтересКПознавательнойПрограмме",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "ИнтересуетсяИсторией",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "РекомендуетсяКраеведческийМузей",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Интерес к истории города позволяет предложить Красноярский краевой краеведческий музей."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "ПодходитГородскойКультурныйМаршрут",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "ЛюбитПанорамы",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "РекомендуетсяЧасовняПараскевыПятницы",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Городской маршрут с панорамами можно дополнить посещением часовни Параскевы Пятницы."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "ПодходитЗимняяАктивность",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "ПланируетГрупповойОтдых",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "РекомендуетсяБобровыйЛог",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Зимняя активность в компании подходит для горнолыжного комплекса «Бобровый лог»; сезонные условия следует уточнять."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "ПодходитВелопрогулка",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "ВажнаДоступность",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "РекомендуетсяОстровТатышев",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Для велопрогулки с учётом доступности подходит остров Татышев."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "ПодходитПрогулкаУВоды",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "НуженКороткийМаршрут",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "РекомендуетсяЦентральнаяНабережная",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Для короткой спокойной прогулки у воды подходит центральная набережная Енисея."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "ИнтересуетсяКультурой",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "ИнтересуетсяГородскойСредой",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "РекомендуетсяМузейныйЦентрПлощадьМира",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Интерес к культурным пространствам и городской среде позволяет предложить музейный центр «Площадь Мира»."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "ПодходитАктивныйОтдых",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "Старше40",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "ВозрастНеИсключаетАктивныйМаршрут",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Возраст старше 40 лет сам по себе не исключает активный маршрут, если пользователь сообщает о готовности к нагрузке."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "НуженНевысокийТемп",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "Старше40",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "РекомендуетсяУмеренныйТемп",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Спокойный формат определяется предпочтением и ограничениями пользователя, а не только возрастом."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "РекомендуетсяКраеведческийМузей",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "ЛюбитЭкскурсии",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "ПодходитЭкскурсионноеЗнакомствоСИсторией",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Интерес к экскурсиям усиливает рекомендацию познавательного посещения музея."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "РекомендуетсяЧасовняПараскевыПятницы",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "ЛюбитФотографии",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "ПодходитФотопрогулкаНаКараульнойГоре",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Панорамная точка и интерес к фотографии подходят для фотопрогулки на Караульной горе."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "РекомендуетсяПаркТатышев",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "ИнтересуетсяВелосипедом",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "ТатышевПодходитДляВелопрогулки",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Остров Татышев может сочетать прогулку и велосипедную активность без горного похода."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "РекомендуетсяНабережнаяЕнисея",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "ИнтересуетсяГородскойСредой",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "МожноСовместитьНабережнуюСГородскойПрогулкой",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Прогулку по набережной можно объединить с осмотром центральной городской среды."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "ПодходитВоднаяАктивность",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "ПутешествуетСДрузьями",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "ВоднаяАктивностьПодходитДляКомпании",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Водная активность может стать вариантом совместного отдыха; конкретные предложения зависят от сезона и расписания."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "НужнаКомпактнаяКультурнаяПрограмма",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "ИнтересуетсяГородскойСредой",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "ПодходитКороткийМаршрутПоЦентру",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "При ограниченном времени и интересе к городской среде подходит короткий маршрут по центру Красноярска."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "РекомендуетсяРоевРучей",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "ЕстьЦелыйДень",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "РоевРучейМожноВыделитьКакОсновнуюПрограммуДня",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "description": "При наличии целого дня посещение «Роева ручья» может стать основной программой."
+    }
+  ],
+  "questionnaire": {
+    "questions": [
+      {
+        "id": "q01",
+        "text": "Вам меньше 25 лет?",
+        "fact": {
+          "predicate": "Младше25",
+          "arguments": [
+            {
+              "kind": "constant",
+              "name": "Пользователь"
+            }
+          ]
+        },
+        "answers": [
+          {
+            "id": "yes",
+            "label": "Да, мне меньше 25 лет",
+            "value": "true"
+          },
+          {
+            "id": "no",
+            "label": "Нет",
+            "value": "false"
+          },
+          {
+            "id": "unknown",
+            "label": "Затрудняюсь ответить",
+            "value": "unknown"
+          }
+        ]
+      },
+      {
+        "id": "q02",
+        "text": "Вам от 25 до 40 лет включительно?",
+        "fact": {
+          "predicate": "От25До40",
+          "arguments": [
+            {
+              "kind": "constant",
+              "name": "Пользователь"
+            }
+          ]
+        },
+        "answers": [
+          {
+            "id": "yes",
+            "label": "Да, мне от 25 до 40 лет",
+            "value": "true"
+          },
+          {
+            "id": "no",
+            "label": "Нет",
+            "value": "false"
+          },
+          {
+            "id": "unknown",
+            "label": "Затрудняюсь ответить",
+            "value": "unknown"
+          }
+        ]
+      },
+      {
+        "id": "q03",
+        "text": "Вам больше 40 лет?",
+        "fact": {
+          "predicate": "Старше40",
+          "arguments": [
+            {
+              "kind": "constant",
+              "name": "Пользователь"
+            }
+          ]
+        },
+        "answers": [
+          {
+            "id": "yes",
+            "label": "Да, мне больше 40 лет",
+            "value": "true"
+          },
+          {
+            "id": "no",
+            "label": "Нет",
+            "value": "false"
+          },
+          {
+            "id": "unknown",
+            "label": "Затрудняюсь ответить",
+            "value": "unknown"
+          }
+        ]
+      },
+      {
+        "id": "q04",
+        "text": "Вы регулярно занимаетесь спортом или другой физической активностью?",
+        "fact": {
+          "predicate": "ФизическиАктивен",
+          "arguments": [
+            {
+              "kind": "constant",
+              "name": "Пользователь"
+            }
+          ]
+        },
+        "answers": [
+          {
+            "id": "yes",
+            "label": "Да, я регулярно активен(на)",
+            "value": "true"
+          },
+          {
+            "id": "no",
+            "label": "Нет",
+            "value": "false"
+          },
+          {
+            "id": "unknown",
+            "label": "Затрудняюсь ответить",
+            "value": "unknown"
+          }
+        ]
+      },
+      {
+        "id": "q05",
+        "text": "Вам нравятся продолжительные пешие прогулки?",
+        "fact": {
+          "predicate": "ЛюбитДолгиеПрогулки",
+          "arguments": [
+            {
+              "kind": "constant",
+              "name": "Пользователь"
+            }
+          ]
+        },
+        "answers": [
+          {
+            "id": "yes",
+            "label": "Да, могу долго гулять",
+            "value": "true"
+          },
+          {
+            "id": "no",
+            "label": "Нет",
+            "value": "false"
+          },
+          {
+            "id": "unknown",
+            "label": "Затрудняюсь ответить",
+            "value": "unknown"
+          }
+        ]
+      },
+      {
+        "id": "q06",
+        "text": "Вам интересны походы по пересечённой местности и подъёмы в гору?",
+        "fact": {
+          "predicate": "ЛюбитПоходы",
+          "arguments": [
+            {
+              "kind": "constant",
+              "name": "Пользователь"
+            }
+          ]
+        },
+        "answers": [
+          {
+            "id": "yes",
+            "label": "Да, люблю походы",
+            "value": "true"
+          },
+          {
+            "id": "no",
+            "label": "Нет",
+            "value": "false"
+          },
+          {
+            "id": "unknown",
+            "label": "Затрудняюсь ответить",
+            "value": "unknown"
+          }
+        ]
+      },
+      {
+        "id": "q07",
+        "text": "Вам интересны экстремальные или адреналиновые активности?",
+        "fact": {
+          "predicate": "ЛюбитЭкстрим",
+          "arguments": [
+            {
+              "kind": "constant",
+              "name": "Пользователь"
+            }
+          ]
+        },
+        "answers": [
+          {
+            "id": "yes",
+            "label": "Да, хочется чего-то активного",
+            "value": "true"
+          },
+          {
+            "id": "no",
+            "label": "Нет",
+            "value": "false"
+          },
+          {
+            "id": "unknown",
+            "label": "Затрудняюсь ответить",
+            "value": "unknown"
+          }
+        ]
+      },
+      {
+        "id": "q08",
+        "text": "В выходные вы скорее хотите спокойно отдохнуть, без серьёзной физической нагрузки?",
+        "fact": {
+          "predicate": "ПредпочитаетСпокойныйОтдых",
+          "arguments": [
+            {
+              "kind": "constant",
+              "name": "Пользователь"
+            }
+          ]
+        },
+        "answers": [
+          {
+            "id": "yes",
+            "label": "Да, предпочитаю спокойный отдых",
+            "value": "true"
+          },
+          {
+            "id": "no",
+            "label": "Нет",
+            "value": "false"
+          },
+          {
+            "id": "unknown",
+            "label": "Затрудняюсь ответить",
+            "value": "unknown"
+          }
+        ]
+      },
+      {
+        "id": "q09",
+        "text": "Вам интересны природные пейзажи, лес, скалы и смотровые площадки?",
+        "fact": {
+          "predicate": "ИнтересуетсяПриродой",
+          "arguments": [
+            {
+              "kind": "constant",
+              "name": "Пользователь"
+            }
+          ]
+        },
+        "answers": [
+          {
+            "id": "yes",
+            "label": "Да, люблю природу",
+            "value": "true"
+          },
+          {
+            "id": "no",
+            "label": "Нет",
+            "value": "false"
+          },
+          {
+            "id": "unknown",
+            "label": "Затрудняюсь ответить",
+            "value": "unknown"
+          }
+        ]
+      },
+      {
+        "id": "q10",
+        "text": "Вам интересны история города, архитектура и исторические места?",
+        "fact": {
+          "predicate": "ИнтересуетсяИсторией",
+          "arguments": [
+            {
+              "kind": "constant",
+              "name": "Пользователь"
+            }
+          ]
+        },
+        "answers": [
+          {
+            "id": "yes",
+            "label": "Да, интересна история",
+            "value": "true"
+          },
+          {
+            "id": "no",
+            "label": "Нет",
+            "value": "false"
+          },
+          {
+            "id": "unknown",
+            "label": "Затрудняюсь ответить",
+            "value": "unknown"
+          }
+        ]
+      },
+      {
+        "id": "q11",
+        "text": "Вам нравятся музеи, выставки и культурные пространства?",
+        "fact": {
+          "predicate": "ИнтересуетсяКультурой",
+          "arguments": [
+            {
+              "kind": "constant",
+              "name": "Пользователь"
+            }
+          ]
+        },
+        "answers": [
+          {
+            "id": "yes",
+            "label": "Да, люблю музеи и выставки",
+            "value": "true"
+          },
+          {
+            "id": "no",
+            "label": "Нет",
+            "value": "false"
+          },
+          {
+            "id": "unknown",
+            "label": "Затрудняюсь ответить",
+            "value": "unknown"
+          }
+        ]
+      },
+      {
+        "id": "q12",
+        "text": "Вам интересно наблюдать за животными и посещать зоопарки или парки животных?",
+        "fact": {
+          "predicate": "ИнтересуетсяЖивотными",
+          "arguments": [
+            {
+              "kind": "constant",
+              "name": "Пользователь"
+            }
+          ]
+        },
+        "answers": [
+          {
+            "id": "yes",
+            "label": "Да, интересны животные",
+            "value": "true"
+          },
+          {
+            "id": "no",
+            "label": "Нет",
+            "value": "false"
+          },
+          {
+            "id": "unknown",
+            "label": "Затрудняюсь ответить",
+            "value": "unknown"
+          }
+        ]
+      },
+      {
+        "id": "q13",
+        "text": "Вам интересны наука, техника и необычные познавательные экспозиции?",
+        "fact": {
+          "predicate": "ИнтересуетсяНаукой",
+          "arguments": [
+            {
+              "kind": "constant",
+              "name": "Пользователь"
+            }
+          ]
+        },
+        "answers": [
+          {
+            "id": "yes",
+            "label": "Да, люблю научные пространства",
+            "value": "true"
+          },
+          {
+            "id": "no",
+            "label": "Нет",
+            "value": "false"
+          },
+          {
+            "id": "unknown",
+            "label": "Затрудняюсь ответить",
+            "value": "unknown"
+          }
+        ]
+      },
+      {
+        "id": "q14",
+        "text": "Вам нравится отдых у воды: река, набережная, озеро?",
+        "fact": {
+          "predicate": "ЛюбитВоду",
+          "arguments": [
+            {
+              "kind": "constant",
+              "name": "Пользователь"
+            }
+          ]
+        },
+        "answers": [
+          {
+            "id": "yes",
+            "label": "Да, нравится отдых у воды",
+            "value": "true"
+          },
+          {
+            "id": "no",
+            "label": "Нет",
+            "value": "false"
+          },
+          {
+            "id": "unknown",
+            "label": "Затрудняюсь ответить",
+            "value": "unknown"
+          }
+        ]
+      },
+      {
+        "id": "q15",
+        "text": "Вам хотелось бы увидеть панораму города с высоты?",
+        "fact": {
+          "predicate": "ЛюбитПанорамы",
+          "arguments": [
+            {
+              "kind": "constant",
+              "name": "Пользователь"
+            }
+          ]
+        },
+        "answers": [
+          {
+            "id": "yes",
+            "label": "Да, хочу красивые виды",
+            "value": "true"
+          },
+          {
+            "id": "no",
+            "label": "Нет",
+            "value": "false"
+          },
+          {
+            "id": "unknown",
+            "label": "Затрудняюсь ответить",
+            "value": "unknown"
+          }
+        ]
+      },
+      {
+        "id": "q16",
+        "text": "Вы планируете провести выходной с детьми?",
+        "fact": {
+          "predicate": "ПутешествуетСДетьми",
+          "arguments": [
+            {
+              "kind": "constant",
+              "name": "Пользователь"
+            }
+          ]
+        },
+        "answers": [
+          {
+            "id": "yes",
+            "label": "Да, буду с детьми",
+            "value": "true"
+          },
+          {
+            "id": "no",
+            "label": "Нет",
+            "value": "false"
+          },
+          {
+            "id": "unknown",
+            "label": "Затрудняюсь ответить",
+            "value": "unknown"
+          }
+        ]
+      },
+      {
+        "id": "q17",
+        "text": "Вы собираетесь гулять с друзьями или компанией?",
+        "fact": {
+          "predicate": "ПутешествуетСДрузьями",
+          "arguments": [
+            {
+              "kind": "constant",
+              "name": "Пользователь"
+            }
+          ]
+        },
+        "answers": [
+          {
+            "id": "yes",
+            "label": "Да, буду с друзьями",
+            "value": "true"
+          },
+          {
+            "id": "no",
+            "label": "Нет",
+            "value": "false"
+          },
+          {
+            "id": "unknown",
+            "label": "Затрудняюсь ответить",
+            "value": "unknown"
+          }
+        ]
+      },
+      {
+        "id": "q18",
+        "text": "Вы планируете провести время в одиночку?",
+        "fact": {
+          "predicate": "ПутешествуетОдин",
+          "arguments": [
+            {
+              "kind": "constant",
+              "name": "Пользователь"
+            }
+          ]
+        },
+        "answers": [
+          {
+            "id": "yes",
+            "label": "Да, буду один(одна)",
+            "value": "true"
+          },
+          {
+            "id": "no",
+            "label": "Нет",
+            "value": "false"
+          },
+          {
+            "id": "unknown",
+            "label": "Затрудняюсь ответить",
+            "value": "unknown"
+          }
+        ]
+      },
+      {
+        "id": "q19",
+        "text": "Вам важно, чтобы маршрут был доступен без автомобиля?",
+        "fact": {
+          "predicate": "НуженОбщественныйТранспорт",
+          "arguments": [
+            {
+              "kind": "constant",
+              "name": "Пользователь"
+            }
+          ]
+        },
+        "answers": [
+          {
+            "id": "yes",
+            "label": "Да, поеду на общественном транспорте",
+            "value": "true"
+          },
+          {
+            "id": "no",
+            "label": "Нет",
+            "value": "false"
+          },
+          {
+            "id": "unknown",
+            "label": "Затрудняюсь ответить",
+            "value": "unknown"
+          }
+        ]
+      },
+      {
+        "id": "q20",
+        "text": "У вас будет личный автомобиль?",
+        "fact": {
+          "predicate": "ЕстьАвтомобиль",
+          "arguments": [
+            {
+              "kind": "constant",
+              "name": "Пользователь"
+            }
+          ]
+        },
+        "answers": [
+          {
+            "id": "yes",
+            "label": "Да, будет автомобиль",
+            "value": "true"
+          },
+          {
+            "id": "no",
+            "label": "Нет",
+            "value": "false"
+          },
+          {
+            "id": "unknown",
+            "label": "Затрудняюсь ответить",
+            "value": "unknown"
+          }
+        ]
+      },
+      {
+        "id": "q21",
+        "text": "Сколько времени вы готовы выделить: большую часть дня?",
+        "fact": {
+          "predicate": "ЕстьЦелыйДень",
+          "arguments": [
+            {
+              "kind": "constant",
+              "name": "Пользователь"
+            }
+          ]
+        },
+        "answers": [
+          {
+            "id": "yes",
+            "label": "Да, могу выделить почти весь день",
+            "value": "true"
+          },
+          {
+            "id": "no",
+            "label": "Нет",
+            "value": "false"
+          },
+          {
+            "id": "unknown",
+            "label": "Затрудняюсь ответить",
+            "value": "unknown"
+          }
+        ]
+      },
+      {
+        "id": "q22",
+        "text": "Вы хотите уложиться в несколько часов?",
+        "fact": {
+          "predicate": "ЕстьПараЧасов",
+          "arguments": [
+            {
+              "kind": "constant",
+              "name": "Пользователь"
+            }
+          ]
+        },
+        "answers": [
+          {
+            "id": "yes",
+            "label": "Да, у меня только несколько часов",
+            "value": "true"
+          },
+          {
+            "id": "no",
+            "label": "Нет",
+            "value": "false"
+          },
+          {
+            "id": "unknown",
+            "label": "Затрудняюсь ответить",
+            "value": "unknown"
+          }
+        ]
+      },
+      {
+        "id": "q23",
+        "text": "Для вас важно, чтобы прогулка была недорогой или бесплатной?",
+        "fact": {
+          "predicate": "ОграниченныйБюджет",
+          "arguments": [
+            {
+              "kind": "constant",
+              "name": "Пользователь"
+            }
+          ]
+        },
+        "answers": [
+          {
+            "id": "yes",
+            "label": "Да, бюджет ограничен",
+            "value": "true"
+          },
+          {
+            "id": "no",
+            "label": "Нет",
+            "value": "false"
+          },
+          {
+            "id": "unknown",
+            "label": "Затрудняюсь ответить",
+            "value": "unknown"
+          }
+        ]
+      },
+      {
+        "id": "q24",
+        "text": "Вы готовы потратить деньги на билет, экскурсию или платную активность?",
+        "fact": {
+          "predicate": "ГотовПлатитьЗаВпечатления",
+          "arguments": [
+            {
+              "kind": "constant",
+              "name": "Пользователь"
+            }
+          ]
+        },
+        "answers": [
+          {
+            "id": "yes",
+            "label": "Да, готов(а) потратиться",
+            "value": "true"
+          },
+          {
+            "id": "no",
+            "label": "Нет",
+            "value": "false"
+          },
+          {
+            "id": "unknown",
+            "label": "Затрудняюсь ответить",
+            "value": "unknown"
+          }
+        ]
+      },
+      {
+        "id": "q25",
+        "text": "Вы хотели бы попробовать зимние активности: лыжи, сноуборд или катание на коньках?",
+        "fact": {
+          "predicate": "ИнтересуетсяЗимнимСпортом",
+          "arguments": [
+            {
+              "kind": "constant",
+              "name": "Пользователь"
+            }
+          ]
+        },
+        "answers": [
+          {
+            "id": "yes",
+            "label": "Да, интересен зимний спорт",
+            "value": "true"
+          },
+          {
+            "id": "no",
+            "label": "Нет",
+            "value": "false"
+          },
+          {
+            "id": "unknown",
+            "label": "Затрудняюсь ответить",
+            "value": "unknown"
+          }
+        ]
+      },
+      {
+        "id": "q26",
+        "text": "Вам интересны велосипедные прогулки?",
+        "fact": {
+          "predicate": "ИнтересуетсяВелосипедом",
+          "arguments": [
+            {
+              "kind": "constant",
+              "name": "Пользователь"
+            }
+          ]
+        },
+        "answers": [
+          {
+            "id": "yes",
+            "label": "Да, люблю велосипед",
+            "value": "true"
+          },
+          {
+            "id": "no",
+            "label": "Нет",
+            "value": "false"
+          },
+          {
+            "id": "unknown",
+            "label": "Затрудняюсь ответить",
+            "value": "unknown"
+          }
+        ]
+      },
+      {
+        "id": "q27",
+        "text": "Вам интересны кафе, прогулочные улицы и городская атмосфера?",
+        "fact": {
+          "predicate": "ИнтересуетсяГородскойСредой",
+          "arguments": [
+            {
+              "kind": "constant",
+              "name": "Пользователь"
+            }
+          ]
+        },
+        "answers": [
+          {
+            "id": "yes",
+            "label": "Да, люблю городские прогулки",
+            "value": "true"
+          },
+          {
+            "id": "no",
+            "label": "Нет",
+            "value": "false"
+          },
+          {
+            "id": "unknown",
+            "label": "Затрудняюсь ответить",
+            "value": "unknown"
+          }
+        ]
+      },
+      {
+        "id": "q28",
+        "text": "Вам важно избегать крутых подъёмов и длинных маршрутов?",
+        "fact": {
+          "predicate": "ИзбегаетСложныхМаршрутов",
+          "arguments": [
+            {
+              "kind": "constant",
+              "name": "Пользователь"
+            }
+          ]
+        },
+        "answers": [
+          {
+            "id": "yes",
+            "label": "Да, нужен простой маршрут",
+            "value": "true"
+          },
+          {
+            "id": "no",
+            "label": "Нет",
+            "value": "false"
+          },
+          {
+            "id": "unknown",
+            "label": "Затрудняюсь ответить",
+            "value": "unknown"
+          }
+        ]
+      },
+      {
+        "id": "q29",
+        "text": "Вам хотелось бы совместить прогулку с познавательной программой или экскурсией?",
+        "fact": {
+          "predicate": "ЛюбитЭкскурсии",
+          "arguments": [
+            {
+              "kind": "constant",
+              "name": "Пользователь"
+            }
+          ]
+        },
+        "answers": [
+          {
+            "id": "yes",
+            "label": "Да, интересны экскурсии",
+            "value": "true"
+          },
+          {
+            "id": "no",
+            "label": "Нет",
+            "value": "false"
+          },
+          {
+            "id": "unknown",
+            "label": "Затрудняюсь ответить",
+            "value": "unknown"
+          }
+        ]
+      },
+      {
+        "id": "q30",
+        "text": "Вам нравятся красивые места для фотографий?",
+        "fact": {
+          "predicate": "ЛюбитФотографии",
+          "arguments": [
+            {
+              "kind": "constant",
+              "name": "Пользователь"
+            }
+          ]
+        },
+        "answers": [
+          {
+            "id": "yes",
+            "label": "Да, ищу фотогеничные места",
+            "value": "true"
+          },
+          {
+            "id": "no",
+            "label": "Нет",
+            "value": "false"
+          },
+          {
+            "id": "unknown",
+            "label": "Затрудняюсь ответить",
+            "value": "unknown"
+          }
+        ]
+      },
+      {
+        "id": "q31",
+        "text": "Вы готовы провести на улице несколько часов подряд?",
+        "fact": {
+          "predicate": "ГотовДолгоБытьНаУлице",
+          "arguments": [
+            {
+              "kind": "constant",
+              "name": "Пользователь"
+            }
+          ]
+        },
+        "answers": [
+          {
+            "id": "yes",
+            "label": "Да, комфортно долго гулять",
+            "value": "true"
+          },
+          {
+            "id": "no",
+            "label": "Нет",
+            "value": "false"
+          },
+          {
+            "id": "unknown",
+            "label": "Затрудняюсь ответить",
+            "value": "unknown"
+          }
+        ]
+      },
+      {
+        "id": "q32",
+        "text": "Вам интересны водные виды активности или прогулки по Енисею на воде?",
+        "fact": {
+          "predicate": "ИнтересуетсяВоднымиАктивностями",
+          "arguments": [
+            {
+              "kind": "constant",
+              "name": "Пользователь"
+            }
+          ]
+        },
+        "answers": [
+          {
+            "id": "yes",
+            "label": "Да, интересны активности на воде",
+            "value": "true"
+          },
+          {
+            "id": "no",
+            "label": "Нет",
+            "value": "false"
+          },
+          {
+            "id": "unknown",
+            "label": "Затрудняюсь ответить",
+            "value": "unknown"
+          }
+        ]
+      },
+      {
+        "id": "q33",
+        "text": "Вам важно, чтобы место было удобно для посещения с ребёнком?",
+        "fact": {
+          "predicate": "НужнаДетскаяИнфраструктура",
+          "arguments": [
+            {
+              "kind": "constant",
+              "name": "Пользователь"
+            }
+          ]
+        },
+        "answers": [
+          {
+            "id": "yes",
+            "label": "Да, важна инфраструктура для детей",
+            "value": "true"
+          },
+          {
+            "id": "no",
+            "label": "Нет",
+            "value": "false"
+          },
+          {
+            "id": "unknown",
+            "label": "Затрудняюсь ответить",
+            "value": "unknown"
+          }
+        ]
+      },
+      {
+        "id": "q34",
+        "text": "Вы предпочитаете места, где можно провести время в помещении, если погода испортится?",
+        "fact": {
+          "predicate": "ПредпочитаетПомещения",
+          "arguments": [
+            {
+              "kind": "constant",
+              "name": "Пользователь"
+            }
+          ]
+        },
+        "answers": [
+          {
+            "id": "yes",
+            "label": "Да, нужен вариант в помещении",
+            "value": "true"
+          },
+          {
+            "id": "no",
+            "label": "Нет",
+            "value": "false"
+          },
+          {
+            "id": "unknown",
+            "label": "Затрудняюсь ответить",
+            "value": "unknown"
+          }
+        ]
+      }
+    ]
+  }
+}
