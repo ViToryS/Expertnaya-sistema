@@ -107,76 +107,88 @@ def format_formula_pretty(formula, indent=0):
 
 
 def format_formula_html(formula):
-    """Цветной HTML для предпросмотра и богатого отображения."""
-    def span(kind, text):
-        color = COLORS.get(kind, COLORS["text"])
-        return f'<span style="color:{color}; font-weight:600;">{text}</span>'
+    """Компактная семантическая запись формулы для интерфейса приложения."""
+    from html import escape
 
-    def wrap_parens(html):
-        return f'{span("paren", "(")}{html}{span("paren", ")")}'
+    def badge(text, kind):
+        color, background = {
+            "not": ("#fecdd3", "#542632"),
+            "and": ("#bbf7d0", "#203d31"),
+            "or": ("#fde68a", "#493a1d"),
+            "implies": ("#ddd6fe", "#35294f"),
+            "iff": ("#fbcfe8", "#4b2940"),
+            "forall": ("#a5f3fc", "#1d3d46"),
+            "exists": ("#c7d2fe", "#2d3154"),
+        }[kind]
+        return (
+            f'<span style="color:{color}; background-color:{background}; '
+            f'font-size:9pt; font-weight:700; padding:2px 6px; '
+            f'border-radius:5px;">{escape(text)}</span>'
+        )
+
+    def atom_html(atom):
+        name = escape(display_name(atom.predicate))
+        args = ", ".join(escape(format_term(item)) for item in atom.arguments)
+        if args:
+            return (
+                f'<span style="color:#8bd5f5; font-weight:650;">{name}</span>'
+                f'<span style="color:#aaa2b8;">(</span>{args}'
+                f'<span style="color:#aaa2b8;">)</span>'
+            )
+        return f'<span style="color:#8bd5f5; font-weight:650;">{name}</span>'
 
     if isinstance(formula, Atom):
-        name = display_name(formula.predicate)
-        args = ", ".join(format_term(item) for item in formula.arguments)
-        body = f"{name}({args})" if args else name
-        return span("atom", body)
+        return atom_html(formula)
 
     if isinstance(formula, Negation):
-        return (
-            f'{span("not", "¬")}'
-            f'{wrap_parens(format_formula_html(formula.formula))}'
-        )
+        inner = format_formula_html(formula.formula)
+        if _needs_parens(formula.formula):
+            inner = f'<span style="color:#aaa2b8;">(</span>{inner}<span style="color:#aaa2b8;">)</span>'
+        return f'{badge("НЕ", "not")} {inner}'
 
     if isinstance(formula, Conjunction):
         parts = []
         for item in formula.formulas:
             part = format_formula_html(item)
             if _needs_parens(item):
-                part = wrap_parens(part)
+                part = f'<span style="color:#aaa2b8;">(</span>{part}<span style="color:#aaa2b8;">)</span>'
             parts.append(part)
-        joiner = f' {span("and", "∧")} '
-        return joiner.join(parts)
+        return f' {badge("И", "and")} '.join(parts)
 
     if isinstance(formula, Disjunction):
         parts = []
         for item in formula.formulas:
             part = format_formula_html(item)
             if _needs_parens(item):
-                part = wrap_parens(part)
+                part = f'<span style="color:#aaa2b8;">(</span>{part}<span style="color:#aaa2b8;">)</span>'
             parts.append(part)
-        joiner = f' {span("or", "∨")} '
-        return joiner.join(parts)
+        return f' {badge("ИЛИ", "or")} '.join(parts)
 
     if isinstance(formula, Implication):
         left = format_formula_html(formula.antecedent)
         right = format_formula_html(formula.consequent)
-        return (
-            f'{wrap_parens(left)} '
-            f'{span("implies", "→")} '
-            f'{wrap_parens(right)}'
-        )
+        if _needs_parens(formula.antecedent):
+            left = f'<span style="color:#aaa2b8;">(</span>{left}<span style="color:#aaa2b8;">)</span>'
+        if _needs_parens(formula.consequent):
+            right = f'<span style="color:#aaa2b8;">(</span>{right}<span style="color:#aaa2b8;">)</span>'
+        return f'{badge("ЕСЛИ", "implies")} {left} {badge("ТО", "implies")} {right}'
 
     if isinstance(formula, Biconditional):
         left = format_formula_html(formula.left)
         right = format_formula_html(formula.right)
         return (
-            f'{wrap_parens(left)} '
-            f'{span("iff", "↔")} '
-            f'{wrap_parens(right)}'
+            f'{left} {badge("ТОГДА И ТОЛЬКО ТОГДА, КОГДА", "iff")} {right}'
         )
 
     if isinstance(formula, QuantifiedFormula):
         is_forall = formula.quantifier.value == "forall"
-        quant = "∀" if is_forall else "∃"
         kind = "forall" if is_forall else "exists"
-        var = format_term(formula.variable)
-        return (
-            f'{span(kind, quant + var)}. '
-            f'{format_formula_html(formula.formula)}'
-        )
+        variable = escape(format_term(formula.variable))
+        label = f"ДЛЯ КАЖДОГО {variable}" if is_forall else f"СУЩЕСТВУЕТ {variable}"
+        inner = format_formula_html(formula.formula)
+        return f'{badge(label, kind)} {inner}'
 
-    return str(formula)
-
+    return escape(str(formula))
 
 def _needs_parens(formula):
     return isinstance(formula, (Conjunction, Disjunction, Implication, Biconditional))
