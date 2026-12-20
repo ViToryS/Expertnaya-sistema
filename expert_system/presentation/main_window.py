@@ -66,9 +66,6 @@ class JsonEditorDialog(QDialog):
             data.pop("rules", None)
             data.pop("axioms", None)
             data["schema_version"] = 3
-            data.setdefault("constants", [])
-            if DEFAULT_USER_CONSTANT not in data["constants"]:
-                data["constants"].insert(0, DEFAULT_USER_CONSTANT)
             write_data(self.path, data)
             self.accept()
         except Exception as error:
@@ -1106,6 +1103,9 @@ class KnowledgeBasePage(QWidget):
         try:
             data = json.loads(Path(source).read_text(encoding="utf-8"))
             kb = REPOSITORY.load_data(data)
+            data.setdefault("constants", [])
+            if DEFAULT_USER_CONSTANT not in data["constants"]:
+                data["constants"].insert(0, DEFAULT_USER_CONSTANT)
             data["formulas"] = [{"formula": REPOSITORY.formula_to_dict(item)} for item in kb.formulas]
             data.pop("rules", None)
             data["schema_version"] = 3
