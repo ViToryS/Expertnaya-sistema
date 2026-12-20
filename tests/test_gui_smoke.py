@@ -565,7 +565,7 @@ def test_formula_list_allocates_full_height_for_very_long_formula():
         max(96, listing.viewport().width() - 48)
     )
     assert expected_text_height > 48
-    assert item.sizeHint().height() >= expected_text_height + 24
+    assert item.sizeHint().height() >= expected_text_height + 44
 
     listing.close()
     app.processEvents()
