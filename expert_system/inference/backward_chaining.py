@@ -232,7 +232,7 @@ class BackwardChainingStrategy:
                         antecedent = substitute_formula(implication.antecedent, match)
                         substitution_text = self._substitution_text(match)
                         rule_node = BackwardTraceNode(
-                            "rule", implication,
+                            "rule", axiom,
                             f"ФОРМУЛА № {index}",
                             ("Унификация: " + substitution_text)
                             if substitution_text else "Заключение формулы совпало с целью.",
