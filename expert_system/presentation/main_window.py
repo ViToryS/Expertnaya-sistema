@@ -91,15 +91,24 @@ class FormulaListWidget(QListWidget):
         self.refresh_item_sizes()
 
     def refresh_item_sizes(self):
-        width = max(140, self.viewport().width() - 20)
+        # Let QListWidget own the card width. A fixed-width child label can
+        # become narrower than the actual item viewport and clip wrapped text.
+        width = max(120, self.viewport().width() - 24)
         for index in range(self.count()):
             item = self.item(index)
             label = self.itemWidget(item)
             if label is None:
                 continue
-            label.setFixedWidth(width - 12)
-            label.updateGeometry()
-            item.setSizeHint(QSize(width, max(48, label.sizeHint().height() + 20)))
+            label.setMinimumWidth(0)
+            label.setMaximumWidth(16777215)
+            label.setSizePolicy(
+                QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
+            )
+            text_width = max(96, width - 24)
+            text_height = label.heightForWidth(text_width)
+            if text_height <= 0:
+                text_height = label.sizeHint().height()
+            item.setSizeHint(QSize(width, max(48, text_height + 24)))
         self.doItemsLayout()
 
     def resizeEvent(self, event):
