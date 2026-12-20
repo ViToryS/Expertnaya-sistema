@@ -68,7 +68,8 @@ class FormulaNodeEditor(QWidget):
         super().__init__(parent)
         self.facts = list(facts or [])
         self.constants = list(dict.fromkeys([DEFAULT_USER_CONSTANT] + list(constants or [])))
-        self.variables = list(dict.fromkeys((variables or []) + ["x", "y", "z"]))
+        self.variables = list(dict.fromkeys(variables or ["x"]))
+        self.root_editor = parent.root_editor if isinstance(parent, FormulaNodeEditor) else self
         self.on_remove = on_remove
         self.on_changed = on_changed
         self.depth = depth
@@ -200,21 +201,13 @@ class FormulaNodeEditor(QWidget):
             self._build_atom(source or {})
         elif kind in ("forall", "exists"):
             form = QFormLayout()
-            self.variable_combo = QComboBox()
-            variable_name = (source or {}).get("variable", {}).get("name", "x")
-            variable_options = list(self.variables)
-            if variable_name and variable_name not in variable_options:
-                variable_options.append(variable_name)
-            self.variable_combo.setEditable(False)
-            for name in variable_options:
-                self.variable_combo.addItem(name)
-            self.variable_combo.setCurrentIndex(
-                max(0, self.variable_combo.findText(variable_name))
+            self.variable_edit = QLineEdit()
+            self.variable_edit.setPlaceholderText("Например, x")
+            self.variable_edit.setText(
+                (source or {}).get("variable", {}).get("name", "x")
             )
-            self.variable_combo.currentTextChanged.connect(
-                lambda *_: self._notify_changed()
-            )
-            form.addRow("Переменная квантора", self.variable_combo)
+            self.variable_edit.textChanged.connect(self._quantifier_variable_changed)
+            form.addRow("Переменная квантора", self.variable_edit)
             self.fields_layout.addLayout(form)
             self._build_children(
                 [((source or {}).get("formula") or {
@@ -257,6 +250,53 @@ class FormulaNodeEditor(QWidget):
             )
 
         self._building = False
+        if self.root_editor is self:
+            self.refresh_variable_choices()
+
+    def _quantifier_variable_changed(self, *_):
+        self.root_editor.refresh_variable_choices()
+        self._notify_changed()
+
+    def _collect_quantifier_variables(self):
+        names = []
+
+        def visit(node):
+            if node.kind_combo.currentData() in ("forall", "exists"):
+                name = node.variable_edit.text().strip()
+                if name and name not in names:
+                    names.append(name)
+            for _, child in node.children:
+                visit(child)
+
+        visit(self.root_editor)
+        ordered = []
+        standard = ["x", "y", "z"]
+        for name in names:
+            if name in standard:
+                for candidate in standard[:standard.index(name) + 1]:
+                    if candidate not in ordered:
+                        ordered.append(candidate)
+            elif name not in ordered:
+                ordered.append(name)
+        return ordered or ["x"]
+
+    def refresh_variable_choices(self):
+        variables = self._collect_quantifier_variables()
+        def visit(node):
+            for row in getattr(node, "argument_rows", []):
+                combo = row[1]
+                current = combo.currentText()
+                combo.blockSignals(True)
+                combo.clear()
+                combo.setEditable(False)
+                for name in variables:
+                    combo.addItem(name)
+                index = combo.findText(current)
+                combo.setCurrentIndex(index if index >= 0 else 0)
+                combo.blockSignals(False)
+            for _, child in node.children:
+                visit(child)
+        visit(self.root_editor)
 
     def _build_atom(self, source):
         form = QFormLayout()
@@ -315,41 +355,26 @@ class FormulaNodeEditor(QWidget):
         row = QWidget()
         layout = QHBoxLayout(row)
         layout.setContentsMargins(0, 0, 0, 0)
-        kind = QComboBox()
-        kind.addItem("Переменная", "variable")
-        kind.addItem("Константа", "constant")
-        kind.setCurrentIndex(max(0, kind.findData(term.get("kind", "variable"))))
         value = QComboBox()
-        value.setEditable(True)
+        value.setEditable(False)
         value.setMinimumWidth(180)
-        value.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
-        self._fill_term_values(value, kind.currentData(), term.get("name", ""))
-        kind.currentIndexChanged.connect(
-            lambda *_: self._fill_term_values(value, kind.currentData(), "")
-        )
-        kind.currentIndexChanged.connect(lambda *_: self._notify_changed())
+        variables = self.root_editor._collect_quantifier_variables()
+        for name in variables:
+            value.addItem(name)
+        selected = term.get("name", "x")
+        index = value.findText(selected)
+        value.setCurrentIndex(index if index >= 0 else 0)
         value.currentTextChanged.connect(lambda *_: self._notify_changed())
         remove = QPushButton("−")
         remove.setObjectName("Danger")
         remove.setFixedWidth(36)
         remove.clicked.connect(lambda: self._remove_argument(row))
-        layout.addWidget(kind)
+        layout.addWidget(QLabel("Переменная"))
         layout.addWidget(value, 1)
         layout.addWidget(remove)
         self.arguments_layout.addWidget(row)
-        self.argument_rows.append((row, kind, value))
+        self.argument_rows.append((row, value))
         self._notify_changed()
-
-    def _fill_term_values(self, combo, kind, selected):
-        combo.blockSignals(True)
-        combo.clear()
-        values = self.constants if kind == "constant" else self.variables
-        for value in values:
-            combo.addItem(value)
-        if selected and combo.findText(selected) < 0:
-            combo.addItem(selected)
-        combo.setCurrentText(selected)
-        combo.blockSignals(False)
 
     def _remove_argument(self, row):
         for index, (widget, _, _) in enumerate(self.argument_rows):
@@ -400,18 +425,18 @@ class FormulaNodeEditor(QWidget):
             if not predicate:
                 raise ValueError("Укажите имя предиката.")
             arguments = []
-            for _, term_kind, value in self.argument_rows:
+            for _, value in self.argument_rows:
                 name = value.currentText().strip()
                 if not name:
                     raise ValueError("Заполните все аргументы атомарной формулы.")
-                arguments.append({"kind": term_kind.currentData(), "name": name})
+                arguments.append({"kind": "variable", "name": name})
             return {"kind": "atom", "predicate": predicate, "arguments": arguments}
 
         child_values = [child.to_dict() for _, child in self.children]
         if kind in ("forall", "exists"):
-            variable = self.variable_combo.currentText().strip()
+            variable = self.variable_edit.text().strip()
             if not variable:
-                raise ValueError("Выберите переменную квантора.")
+                raise ValueError("Укажите переменную квантора.")
             return {
                 "kind": kind, "variable": {"kind": "variable", "name": variable},
                 "formula": child_values[0],
