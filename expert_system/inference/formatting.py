@@ -150,7 +150,7 @@ def format_formula_html(formula, highlight_conclusion=False):
         return None
 
     def render_conclusion(node, depth):
-        value = render(node, depth + 1)
+        value = render(node, 0)
         return (
             f'<div style="margin-left:{(depth + 1) * 22}px; margin-top:2px; '
             f'margin-bottom:7px; padding:8px 11px; background-color:#263b35; '
