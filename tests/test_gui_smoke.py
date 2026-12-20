@@ -46,6 +46,18 @@ def test_editor_has_constants_tab():
     app.processEvents()
 
 
+def test_formula_list_uses_wrapped_multiline_items():
+    app = QApplication.instance() or QApplication([])
+    root = Path(__file__).resolve().parents[1]
+    window = MainWindow(root)
+    listing = window.editor.formula_list
+    assert listing.wordWrap()
+    assert listing.horizontalScrollBarPolicy().name == "ScrollBarAlwaysOff"
+    assert listing.objectName() == "FormulaList"
+    window.close()
+    app.processEvents()
+
+
 
 def test_formula_builder_round_trips_quantifiers_and_connectives():
     from expert_system.presentation.formula_editor import FormulaBuilderDialog
