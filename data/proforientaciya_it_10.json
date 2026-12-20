@@ -1,316 +1,8 @@
 {
-  "schema_version": 1,
+  "schema_version": 3,
   "name": "Профориентация в IT — демонстрационная база",
   "description": "Демонстрационная база профориентации в IT. Помимо правил Хорна содержит формулу первого порядка с конъюнкцией, отрицанием, импликацией и универсальным квантором.",
   "facts": [],
-  "rules": [
-    {
-      "id": "R01",
-      "description": "Интерес к программированию указывает на склонность к разработке ПО.",
-      "premises": [
-        {
-          "predicate": "ИнтересуетсяПрограммированием",
-          "arguments": [
-            {
-              "kind": "variable",
-              "name": "person"
-            }
-          ]
-        }
-      ],
-      "conclusion": {
-        "predicate": "СклоненКРазработке",
-        "arguments": [
-          {
-            "kind": "variable",
-            "name": "person"
-          }
-        ]
-      }
-    },
-    {
-      "id": "R02",
-      "description": "Интерес к созданию приложений также указывает на склонность к разработке.",
-      "premises": [
-        {
-          "predicate": "ИнтересуетсяСозданиемПриложений",
-          "arguments": [
-            {
-              "kind": "variable",
-              "name": "person"
-            }
-          ]
-        }
-      ],
-      "conclusion": {
-        "predicate": "СклоненКРазработке",
-        "arguments": [
-          {
-            "kind": "variable",
-            "name": "person"
-          }
-        ]
-      }
-    },
-    {
-      "id": "R03",
-      "description": "Интерес к анализу данных формирует аналитическую склонность.",
-      "premises": [
-        {
-          "predicate": "ЛюбитРаботатьСДанными",
-          "arguments": [
-            {
-              "kind": "variable",
-              "name": "person"
-            }
-          ]
-        }
-      ],
-      "conclusion": {
-        "predicate": "АналитическаяСклонность",
-        "arguments": [
-          {
-            "kind": "variable",
-            "name": "person"
-          }
-        ]
-      }
-    },
-    {
-      "id": "R04",
-      "description": "Интерес к математике формирует математическую склонность.",
-      "premises": [
-        {
-          "predicate": "ЛюбитМатематику",
-          "arguments": [
-            {
-              "kind": "variable",
-              "name": "person"
-            }
-          ]
-        }
-      ],
-      "conclusion": {
-        "predicate": "МатематическаяСклонность",
-        "arguments": [
-          {
-            "kind": "variable",
-            "name": "person"
-          }
-        ]
-      }
-    },
-    {
-      "id": "R05",
-      "description": "Сочетание математической и аналитической склонностей подходит для Data Science.",
-      "premises": [
-        {
-          "predicate": "МатематическаяСклонность",
-          "arguments": [
-            {
-              "kind": "variable",
-              "name": "person"
-            }
-          ]
-        },
-        {
-          "predicate": "АналитическаяСклонность",
-          "arguments": [
-            {
-              "kind": "variable",
-              "name": "person"
-            }
-          ]
-        }
-      ],
-      "conclusion": {
-        "predicate": "ПодходитDataScience",
-        "arguments": [
-          {
-            "kind": "variable",
-            "name": "person"
-          }
-        ]
-      }
-    },
-    {
-      "id": "R06",
-      "description": "Интерес к поиску ошибок указывает на склонность к тестированию.",
-      "premises": [
-        {
-          "predicate": "ИнтересуетсяТестированием",
-          "arguments": [
-            {
-              "kind": "variable",
-              "name": "person"
-            }
-          ]
-        }
-      ],
-      "conclusion": {
-        "predicate": "СклоненКТестированию",
-        "arguments": [
-          {
-            "kind": "variable",
-            "name": "person"
-          }
-        ]
-      }
-    },
-    {
-      "id": "R07",
-      "description": "Внимание к деталям дополнительно подходит для тестирования.",
-      "premises": [
-        {
-          "predicate": "ВнимателенКДеталям",
-          "arguments": [
-            {
-              "kind": "variable",
-              "name": "person"
-            }
-          ]
-        }
-      ],
-      "conclusion": {
-        "predicate": "ПодходитТестирование",
-        "arguments": [
-          {
-            "kind": "variable",
-            "name": "person"
-          }
-        ]
-      }
-    },
-    {
-      "id": "R08",
-      "description": "Интерес к защите информации указывает на склонность к кибербезопасности.",
-      "premises": [
-        {
-          "predicate": "ИнтересуетсяБезопасностью",
-          "arguments": [
-            {
-              "kind": "variable",
-              "name": "person"
-            }
-          ]
-        }
-      ],
-      "conclusion": {
-        "predicate": "СклоненККибербезопасности",
-        "arguments": [
-          {
-            "kind": "variable",
-            "name": "person"
-          }
-        ]
-      }
-    },
-    {
-      "id": "R09",
-      "description": "Интерес к компьютерным сетям поддерживает направление кибербезопасности.",
-      "premises": [
-        {
-          "predicate": "ИнтересуетсяСетями",
-          "arguments": [
-            {
-              "kind": "variable",
-              "name": "person"
-            }
-          ]
-        }
-      ],
-      "conclusion": {
-        "predicate": "СетевойИнтерес",
-        "arguments": [
-          {
-            "kind": "variable",
-            "name": "person"
-          }
-        ]
-      }
-    },
-    {
-      "id": "R10",
-      "description": "Интерес к визуальному оформлению цифровых продуктов указывает на дизайнерскую склонность.",
-      "premises": [
-        {
-          "predicate": "ИнтересуетсяДизайном",
-          "arguments": [
-            {
-              "kind": "variable",
-              "name": "person"
-            }
-          ]
-        }
-      ],
-      "conclusion": {
-        "predicate": "ДизайнерскаяСклонность",
-        "arguments": [
-          {
-            "kind": "variable",
-            "name": "person"
-          }
-        ]
-      }
-    },
-    {
-      "id": "R11",
-      "description": "Интерес к потребностям пользователей формирует ориентацию на пользовательский опыт.",
-      "premises": [
-        {
-          "predicate": "ИнтересуетсяПользовательскимОпытом",
-          "arguments": [
-            {
-              "kind": "variable",
-              "name": "person"
-            }
-          ]
-        }
-      ],
-      "conclusion": {
-        "predicate": "ОриентированНаПользователя",
-        "arguments": [
-          {
-            "kind": "variable",
-            "name": "person"
-          }
-        ]
-      }
-    },
-    {
-      "id": "R12",
-      "description": "Дизайнерская склонность и ориентация на пользователя подходят для UX/UI-дизайна.",
-      "premises": [
-        {
-          "predicate": "ДизайнерскаяСклонность",
-          "arguments": [
-            {
-              "kind": "variable",
-              "name": "person"
-            }
-          ]
-        },
-        {
-          "predicate": "ОриентированНаПользователя",
-          "arguments": [
-            {
-              "kind": "variable",
-              "name": "person"
-            }
-          ]
-        }
-      ],
-      "conclusion": {
-        "predicate": "ПодходитUXUIDesign",
-        "arguments": [
-          {
-            "kind": "variable",
-            "name": "person"
-          }
-        ]
-      }
-    }
-  ],
   "questionnaire": {
     "questions": [
       {
@@ -732,6 +424,406 @@
           }
         }
       }
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "person"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "predicate": "ИнтересуетсяПрограммированием",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          },
+          "consequent": {
+            "predicate": "СклоненКРазработке",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Интерес к программированию указывает на склонность к разработке ПО."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "person"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "predicate": "ИнтересуетсяСозданиемПриложений",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          },
+          "consequent": {
+            "predicate": "СклоненКРазработке",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Интерес к созданию приложений также указывает на склонность к разработке."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "person"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "predicate": "ЛюбитРаботатьСДанными",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          },
+          "consequent": {
+            "predicate": "АналитическаяСклонность",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Интерес к анализу данных формирует аналитическую склонность."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "person"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "predicate": "ЛюбитМатематику",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          },
+          "consequent": {
+            "predicate": "МатематическаяСклонность",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Интерес к математике формирует математическую склонность."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "person"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "predicate": "МатематическаяСклонность",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "person"
+                  }
+                ]
+              },
+              {
+                "predicate": "АналитическаяСклонность",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "person"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "predicate": "ПодходитDataScience",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Сочетание математической и аналитической склонностей подходит для Data Science."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "person"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "predicate": "ИнтересуетсяТестированием",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          },
+          "consequent": {
+            "predicate": "СклоненКТестированию",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Интерес к поиску ошибок указывает на склонность к тестированию."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "person"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "predicate": "ВнимателенКДеталям",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          },
+          "consequent": {
+            "predicate": "ПодходитТестирование",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Внимание к деталям дополнительно подходит для тестирования."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "person"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "predicate": "ИнтересуетсяБезопасностью",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          },
+          "consequent": {
+            "predicate": "СклоненККибербезопасности",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Интерес к защите информации указывает на склонность к кибербезопасности."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "person"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "predicate": "ИнтересуетсяСетями",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          },
+          "consequent": {
+            "predicate": "СетевойИнтерес",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Интерес к компьютерным сетям поддерживает направление кибербезопасности."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "person"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "predicate": "ИнтересуетсяДизайном",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          },
+          "consequent": {
+            "predicate": "ДизайнерскаяСклонность",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Интерес к визуальному оформлению цифровых продуктов указывает на дизайнерскую склонность."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "person"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "predicate": "ИнтересуетсяПользовательскимОпытом",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          },
+          "consequent": {
+            "predicate": "ОриентированНаПользователя",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Интерес к потребностям пользователей формирует ориентацию на пользовательский опыт."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "person"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "predicate": "ДизайнерскаяСклонность",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "person"
+                  }
+                ]
+              },
+              {
+                "predicate": "ОриентированНаПользователя",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "person"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "predicate": "ПодходитUXUIDesign",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Дизайнерская склонность и ориентация на пользователя подходят для UX/UI-дизайна."
     }
   ]
 }
