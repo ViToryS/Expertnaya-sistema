@@ -256,14 +256,17 @@ class QuestionnairePage(QWidget):
             data = json.loads(path.read_text(encoding="utf-8"))
             questions_by_id = {q.get("id"): q for q in self.questions}
             selected_facts = []
+            selected_formulas = list(data.get("formulas", data.get("axioms", [])))
             for question_id, answer_id in self.answers.items():
                 question = questions_by_id.get(question_id, {})
                 answer = next((a for a in question.get("answers", []) if a.get("id") == answer_id), None)
                 if answer:
                     selected_facts.extend(answer.get("facts", []))
+                    selected_formulas.extend({"formula": item} for item in answer.get("formulas", []))
             # Результаты опроса заменяют пользовательские факты только в оперативной копии.
             # Файл базы знаний на диске не перезаписывается.
             data["facts"] = [{"atom": fact, "source": "questionnaire"} for fact in selected_facts]
+            data["formulas"] = selected_formulas
             self.active_data = data
             self.active_kb = JsonKnowledgeBaseRepository().load_data(data)
             self.populate_goals()
