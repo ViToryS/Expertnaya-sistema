@@ -620,7 +620,23 @@ def test_forward_proof_graph_dialog_renders_a_complete_chain():
     result = ForwardChainingStrategy().infer(kb)
     dialog = ProofGraphDialog({first}, result)
 
+    from PyQt6.QtWidgets import QGraphicsTextItem
+
     assert len(result.steps) == 2
     assert dialog.graph.graph_scene.items()
     assert dialog.graph.graph_scene.itemsBoundingRect().isValid()
+
+    # Every card's text must have its own scene position, not overlap at the
+    # scene origin as it did when absolute card geometry was mixed with child coordinates.
+    text_items = [
+        child
+        for item in dialog.graph.graph_scene.items()
+        for child in item.childItems()
+        if isinstance(child, QGraphicsTextItem)
+    ]
+    assert len(text_items) == 5
+    text_left_edges = {
+        round(item.sceneBoundingRect().left(), 1) for item in text_items
+    }
+    assert len(text_left_edges) == len(text_items)
     dialog.close()
