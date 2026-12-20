@@ -676,6 +676,225 @@ class ProofGraphDialog(QDialog):
         root.addLayout(footer)
 
 
+
+
+class BackwardProofGraphView(QGraphicsView):
+    """Goal-to-evidence graph for a backward proof, using the forward graph's visual language."""
+    NODE_WIDTH = 310
+    COLUMN_GAP = 96
+    ROW_GAP = 28
+
+    def __init__(self, trace, parent=None):
+        super().__init__(parent)
+        self.setObjectName("ProofGraphView")
+        self.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.TextAntialiasing)
+        self.setBackgroundBrush(QColor("#100e16"))
+        self.setDragMode(QGraphicsView.DragMode.ScrollHandDrag)
+        self.setTransformationAnchor(QGraphicsView.ViewportAnchor.AnchorUnderMouse)
+        self.setResizeAnchor(QGraphicsView.ViewportAnchor.AnchorViewCenter)
+        self.setFrameShape(QFrame.Shape.NoFrame)
+        self.graph_scene = QGraphicsScene(self)
+        self.setScene(self.graph_scene)
+        self._build_graph(trace)
+
+    def _build_graph(self, trace):
+        if trace is None:
+            self.graph_scene.addText("Для этого запуска не удалось построить дерево доказательства.")
+            return
+
+        nodes = []
+        edges = []
+
+        def collect(node, depth=0, parent=None):
+            key = len(nodes)
+            nodes.append({"key": key, "node": node, "depth": depth})
+            if parent is not None:
+                edges.append((parent, key))
+            for child in node.children:
+                collect(child, depth + 1, key)
+
+        collect(trace)
+        by_depth = {}
+        for item in nodes:
+            by_depth.setdefault(item["depth"], []).append(item)
+
+        positions = {}
+        dimensions = {}
+        html_by_key = {}
+        for depth, items in by_depth.items():
+            y = 34
+            for item in items:
+                node = item["node"]
+                formula_text = format_formula(node.formula) if node.formula is not None else ""
+                detail = escape(node.detail).replace("\\n", "<br>")
+                formula_html = (
+                    '<div style="margin-top:7px; color:#f0ecf7; font-size:13px;">'
+                    + escape(formula_text) + '</div>'
+                    if formula_text else ""
+                )
+                status = (
+                    '<span style="color:#86efac;">ПОДТВЕРЖДЕНО</span>'
+                    if node.proved is True else
+                    '<span style="color:#fda4af;">НЕ ПОДТВЕРЖДЕНО</span>'
+                    if node.proved is False else
+                    '<span style="color:#c4b5fd;">ПРОВЕРЯЕТСЯ</span>'
+                )
+                html = (
+                    '<div style="font-family:Segoe UI; line-height:1.35;">'
+                    '<div style="font-size:10px; font-weight:700; letter-spacing:1px; color:#b9a8e0;">'
+                    + escape(node.title) + '</div>'
+                    + formula_html
+                    + ('<div style="margin-top:7px; font-size:11px; font-weight:700;">' + status + '</div>')
+                    + ('<div style="margin-top:6px; font-size:12px; color:#c9c1d5;">' + detail + '</div>' if detail else "")
+                    + '</div>'
+                )
+                text_item = QGraphicsTextItem()
+                text_item.setHtml(html)
+                text_item.setTextWidth(self.NODE_WIDTH - 28)
+                height = max(112, text_item.boundingRect().height() + 26)
+                x = depth * (self.NODE_WIDTH + self.COLUMN_GAP)
+                positions[item["key"]] = (x, y)
+                dimensions[item["key"]] = (self.NODE_WIDTH, height)
+                html_by_key[item["key"]] = html
+                y += height + self.ROW_GAP
+
+        for source_key, target_key in edges:
+            sx, sy = positions[source_key]
+            sw, sh = dimensions[source_key]
+            tx, ty = positions[target_key]
+            th = dimensions[target_key][1]
+            start = QPointF(sx + sw, sy + sh / 2)
+            end = QPointF(tx, ty + th / 2)
+            path = QPainterPath(start)
+            bend = max(42, (end.x() - start.x()) * 0.46)
+            path.cubicTo(QPointF(start.x() + bend, start.y()),
+                         QPointF(end.x() - bend, end.y()), end)
+            child = nodes[target_key]["node"]
+            color = QColor("#9b5877" if child.proved is False else "#74618f")
+            pen = QPen(color, 1.8)
+            if child.proved is False:
+                pen.setStyle(Qt.PenStyle.DashLine)
+            self.graph_scene.addPath(path, pen)
+            arrow = QPolygonF([end, QPointF(end.x() - 11, end.y() - 6),
+                               QPointF(end.x() - 11, end.y() + 6)])
+            self.graph_scene.addPolygon(arrow, QPen(color), QBrush(color))
+
+        palette = {
+            "goal": ("#20283b", "#6685bd"),
+            "check": ("#292436", "#76628f"),
+            "rule": ("#29213b", "#8062b3"),
+            "fact": ("#1d302b", "#4d9878"),
+            "negative_fact": ("#30202b", "#9b5877"),
+        }
+        for item in nodes:
+            key = item["key"]
+            node = item["node"]
+            x, y = positions[key]
+            width, height = dimensions[key]
+            background, border = palette.get(node.kind, ("#292436", "#76628f"))
+            if node.proved is False:
+                background, border = "#33212b", "#a65e70"
+            card_path = QPainterPath()
+            card_path.addRoundedRect(QRectF(0, 0, width, height), 13, 13)
+            card = self.graph_scene.addPath(
+                card_path, QPen(QColor(border), 1.5), QBrush(QColor(background)))
+            card.setPos(x, y)
+            card.setZValue(1)
+            text_item = QGraphicsTextItem(card)
+            text_item.setHtml(html_by_key[key])
+            text_item.setTextWidth(width - 28)
+            text_item.setPos(14, 11)
+            text_item.setZValue(2)
+
+        self.graph_scene.setSceneRect(
+            self.graph_scene.itemsBoundingRect().adjusted(-48, -48, 48, 48))
+
+    def fit_graph(self):
+        self.fitInView(self.graph_scene.sceneRect(), Qt.AspectRatioMode.KeepAspectRatio)
+
+    def zoom_in(self):
+        self.scale(1.18, 1.18)
+
+    def zoom_out(self):
+        self.scale(1 / 1.18, 1 / 1.18)
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self.fit_graph()
+
+
+class BackwardProofGraphDialog(QDialog):
+    def __init__(self, result, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Граф обратного доказательства")
+        self.resize(1180, 780)
+        self.setMinimumSize(820, 560)
+        root = QVBoxLayout(self)
+        root.setContentsMargins(24, 22, 24, 18)
+        root.setSpacing(14)
+
+        heading_row = QHBoxLayout()
+        heading = QVBoxLayout()
+        title = QLabel("Как проверялась цель")
+        title.setObjectName("DialogTitle")
+        subtitle = QLabel(
+            ("Цель доказана" if result.proved else "Цель не доказана")
+            + "  ·  " + format_formula(result.goal)
+            + "  ·  " + str(len(result.rule_ids)) + " использованных формул"
+        )
+        subtitle.setObjectName("Muted")
+        heading.addWidget(title)
+        heading.addWidget(subtitle)
+        heading_row.addLayout(heading, 1)
+
+        zoom_out = QPushButton("−")
+        zoom_out.setObjectName("Secondary")
+        zoom_out.setFixedWidth(38)
+        zoom_in = QPushButton("+")
+        zoom_in.setObjectName("Secondary")
+        zoom_in.setFixedWidth(38)
+        fit = QPushButton("Вписать граф")
+        fit.setObjectName("Secondary")
+        heading_row.addWidget(zoom_out)
+        heading_row.addWidget(zoom_in)
+        heading_row.addWidget(fit)
+        root.addLayout(heading_row)
+
+        legend = QHBoxLayout()
+        legend.setSpacing(18)
+        for color, label in (
+            ("#6685bd", "Целевая формула"),
+            ("#8062b3", "Применяемая формула"),
+            ("#4d9878", "Подтверждённый факт"),
+            ("#a65e70", "Неподтверждённая ветвь"),
+        ):
+            entry = QHBoxLayout()
+            dot = QLabel("●")
+            dot.setStyleSheet("color:" + color + "; font-size:15px;")
+            text_label = QLabel(label)
+            text_label.setObjectName("Muted")
+            entry.addWidget(dot)
+            entry.addWidget(text_label)
+            legend.addLayout(entry)
+        legend.addStretch()
+        root.addLayout(legend)
+
+        self.graph = BackwardProofGraphView(result.trace, self)
+        root.addWidget(self.graph, 1)
+        zoom_in.clicked.connect(self.graph.zoom_in)
+        zoom_out.clicked.connect(self.graph.zoom_out)
+        fit.clicked.connect(self.graph.fit_graph)
+
+        footer = QHBoxLayout()
+        hint = QLabel("Граф читается слева направо: от цели к формулам и подтверждающим свидетельствам.")
+        hint.setObjectName("Muted")
+        footer.addWidget(hint, 1)
+        close = QPushButton("Закрыть")
+        close.setObjectName("Primary")
+        close.clicked.connect(self.accept)
+        footer.addWidget(close)
+        root.addLayout(footer)
+
 class DerivationDialog(QDialog):
     def __init__(self, title, lines, parent=None):
         super().__init__(parent)
@@ -1083,6 +1302,7 @@ class QuestionnairePage(QWidget):
                 ] + [format_formula(item.conclusion) for item in result.steps]
             else:
                 result = BackwardChainingStrategy().prove(self.active_kb, goal)
+                self.last_proof_result = result
                 self.result_label.setText(
                     ("ЦЕЛЬ ДОКАЗАНА" if result.proved else "ЦЕЛЬ НЕ ДОКАЗАНА")
                     + f"\n{format_formula(goal)}\n{result.reason}"
@@ -1106,8 +1326,10 @@ class QuestionnairePage(QWidget):
             self.details_button.setEnabled(False)
 
     def show_details(self):
-        if self.method_combo.currentData() == "forward" and self.last_proof_result is not None:
+        if self.last_proof_result is not None and self.method_combo.currentData() == "forward":
             ProofGraphDialog(self.last_initial_facts, self.last_proof_result, self).exec()
+        elif self.last_proof_result is not None and self.method_combo.currentData() == "backward":
+            BackwardProofGraphDialog(self.last_proof_result, self).exec()
         elif self.last_details:
             DerivationDialog("Ход логического доказательства", self.last_details, self).exec()
 
