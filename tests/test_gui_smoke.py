@@ -92,7 +92,8 @@ def test_formula_builder_round_trips_quantifiers_and_connectives():
     quantifier_variable = dialog.root_node.variable_edit
     assert quantifier_variable.text() == "x"
     assert not hasattr(dialog.root_node, "variable_combo")
-    atom = dialog.root_node.children[0][1].children[0][1]
+    conjunction = dialog.root_node.children[0][1].children[0][1]
+    atom = conjunction.children[0][1]
     argument_combo = atom.argument_rows[0][1]
     assert not argument_combo.isEditable()
     assert [argument_combo.itemText(i) for i in range(argument_combo.count())] == ["x"]
