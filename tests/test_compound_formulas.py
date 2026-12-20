@@ -13,11 +13,10 @@ def make_formula_kb(include_negative=True):
     x = Variable("x")
     programmer = Atom("Programmer", (person,))
     math = Atom("LikesMath", (person,))
-    dislikes_algorithms = Atom("DislikesAlgorithms", (person,))
+    dislikes = Atom("DislikesAlgorithms", (person,))
     suitable = Atom("SuitableForAlgorithmicDevelopment", (person,))
     formula = QuantifiedFormula(
-        Quantifier.UNIVERSAL,
-        x,
+        Quantifier.UNIVERSAL, x,
         Implication(
             Conjunction((
                 Atom("Programmer", (x,)),
@@ -29,30 +28,19 @@ def make_formula_kb(include_negative=True):
     )
     formulas = [formula]
     if include_negative:
-        formulas.append(Negation(dislikes_algorithms))
-    kb = KnowledgeBase(
-        "formula test",
-        {Fact(programmer), Fact(math)},
-        formulas=formulas,
-    )
-    return kb, suitable, dislikes_algorithms
+        formulas.append(Negation(dislikes))
+    return KnowledgeBase("formula test", {Fact(programmer), Fact(math)}, formulas=formulas), suitable, dislikes
 
 
 def test_forward_chaining_derives_from_universal_compound_formula():
     kb, suitable, _ = make_formula_kb()
-    result = ForwardChainingStrategy().infer(kb)
-    assert suitable in result.derived_facts
+    assert suitable in ForwardChainingStrategy().infer(kb).derived_facts
 
 
 def test_missing_negative_fact_is_unknown_not_false():
-    kb, suitable, dislikes = make_formula_kb(include_negative=False)
+    kb, suitable, _ = make_formula_kb(include_negative=False)
     positive = {fact.atom for fact in kb.facts}
-    value = evaluate_formula(
-        kb.formulas[0].formula,
-        positive,
-        set(),
-        collect_constants(kb),
-    )
+    value = evaluate_formula(kb.formulas[0].formula, positive, set(), collect_constants(kb))
     assert value is None
     assert suitable not in ForwardChainingStrategy().infer(kb).derived_facts
 
@@ -65,5 +53,4 @@ def test_explicit_positive_dislike_blocks_negated_condition():
 
 def test_backward_chaining_proves_compound_goal():
     kb, suitable, _ = make_formula_kb()
-    result = BackwardChainingStrategy().prove(kb, suitable)
-    assert result.proved
+    assert BackwardChainingStrategy().prove(kb, suitable).proved
