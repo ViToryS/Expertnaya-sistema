@@ -378,7 +378,7 @@ class FormulaNodeEditor(QWidget):
         self._notify_changed()
 
     def _remove_argument(self, row):
-        for index, (widget, _, _) in enumerate(self.argument_rows):
+        for index, (widget, _) in enumerate(self.argument_rows):
             if widget is row:
                 self.argument_rows.pop(index)
                 self.arguments_layout.removeWidget(widget)
