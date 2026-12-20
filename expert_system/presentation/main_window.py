@@ -21,6 +21,7 @@ from expert_system.domain.formulas import (
 from expert_system.domain.knowledge_base import Fact
 from expert_system.domain.terms import Constant
 from expert_system.presentation.formula_editor import FormulaBuilderDialog
+from expert_system.presentation.questionnaire_editor import QuestionnaireQuestionDialog
 
 
 METHODS = {"forward": "Прямой вывод", "backward": "Обратный вывод"}
@@ -493,10 +494,10 @@ class QuestionnairePage(QWidget):
             self.start_questionnaire()
             return
         selected = self.group.checkedButton() if self.group else None
-        if not selected:
-            QMessageBox.information(self, "Выберите ответ", "Для продолжения выберите один из вариантов.")
-            return
-        self.answers[self.questions[self.index]["id"]] = selected.property("answer_id")
+        # An unanswered question is intentionally left unknown.
+        self.answers[self.questions[self.index]["id"]] = (
+            selected.property("answer_id") if selected else None
+        )
         if self.index + 1 < len(self.questions):
             self.index += 1
             self.show_question()
@@ -549,8 +550,33 @@ class QuestionnairePage(QWidget):
                 question = questions[question_id]
                 answer = next((item for item in question.get("answers", []) if item.get("id") == answer_id), None)
                 if answer:
-                    facts.extend({"atom": item, "source": "questionnaire"} for item in answer.get("facts", []))
-                    formulas.extend({"formula": item} for item in answer.get("formulas", []))
+                    if question.get("fact"):
+                        value = answer.get("value", {
+                            "yes": "true", "no": "false", "unknown": "unknown"
+                        }.get(answer_id, "unknown"))
+                        atom = question["fact"]
+                        if value == "true":
+                            existing = {
+                                json.dumps(item.get("atom", {}), ensure_ascii=False, sort_keys=True)
+                                for item in facts
+                            }
+                            key = json.dumps(atom, ensure_ascii=False, sort_keys=True)
+                            if key not in existing:
+                                facts.append({"atom": atom, "source": "questionnaire"})
+                        elif value == "false":
+                            negative = {"kind": "not", "formula": {"kind": "atom", **atom}}
+                            existing = {
+                                json.dumps(item.get("formula", item), ensure_ascii=False, sort_keys=True)
+                                for item in formulas
+                            }
+                            key = json.dumps(negative, ensure_ascii=False, sort_keys=True)
+                            if key not in existing:
+                                formulas.append({"formula": negative})
+                        # "unknown" deliberately contributes no positive or negative evidence.
+                    else:
+                        # Backward compatibility for questionnaires created with the old JSON editor.
+                        facts.extend({"atom": item, "source": "questionnaire"} for item in answer.get("facts", []))
+                        formulas.extend({"formula": item} for item in answer.get("formulas", []))
             data["facts"] = facts
             data["formulas"] = formulas
             data.pop("rules", None)
@@ -991,10 +1017,16 @@ class KnowledgeBasePage(QWidget):
     def add_question(self):
         if not self._require_data():
             return
-        dialog = QuestionDialog(parent=self)
+        questions = self.data.setdefault("questionnaire", {}).setdefault("questions", [])
+        dialog = QuestionnaireQuestionDialog(
+            constants=self._known_constants(),
+            add_constant_callback=self._create_constant_from_fact,
+            existing_ids=[item.get("id") for item in questions],
+            parent=self,
+        )
         if dialog.exec():
             try:
-                self.data.setdefault("questionnaire", {}).setdefault("questions", []).append(dialog.question_data())
+                questions.append(dialog.question_data())
                 self._render()
             except Exception as error:
                 QMessageBox.warning(self, "Некорректный вопрос", str(error))
@@ -1004,7 +1036,12 @@ class KnowledgeBasePage(QWidget):
             return
         questions = self.data.setdefault("questionnaire", {}).setdefault("questions", [])
         index = self.question_list.currentRow()
-        dialog = QuestionDialog(questions[index], self)
+        dialog = QuestionnaireQuestionDialog(
+            questions[index], constants=self._known_constants(),
+            add_constant_callback=self._create_constant_from_fact,
+            existing_ids=[item.get("id") for item in questions],
+            parent=self,
+        )
         if dialog.exec():
             try:
                 questions[index] = dialog.question_data()
