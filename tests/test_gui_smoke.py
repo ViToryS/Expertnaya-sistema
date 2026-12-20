@@ -41,6 +41,7 @@ def test_editor_has_constants_tab():
     root = Path(__file__).resolve().parents[1]
     window = MainWindow(root)
     assert window.editor.tabs.count() == 4
+    assert window.editor.tabs.tabText(0) == "Предикаты"
     assert window.editor.tabs.tabText(3) == "Константы"
     assert window.editor.constant_list is not None
     window.close()
