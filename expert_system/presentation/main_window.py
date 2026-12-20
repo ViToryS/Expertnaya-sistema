@@ -108,7 +108,8 @@ class FormulaListWidget(QListWidget):
             text_height = label.heightForWidth(text_width)
             if text_height <= 0:
                 text_height = label.sizeHint().height()
-            item.setSizeHint(QSize(width, max(48, text_height + 24)))
+            # Keep an extra line-height of breathing room for rich-text font metrics.
+            item.setSizeHint(QSize(width, max(68, text_height + 44)))
         self.doItemsLayout()
 
     def resizeEvent(self, event):
