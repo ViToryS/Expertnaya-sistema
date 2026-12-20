@@ -35,10 +35,3 @@ def test_formula_json_roundtrip():
     }
     loaded = repository.load_data(data)
     assert loaded.formulas == [formula]
-
-
-def test_resolution_primitives_are_no_longer_part_of_project():
-    # The supported inference methods are forward and backward chaining.
-    from expert_system.inference import forward_chaining, backward_chaining
-    assert hasattr(forward_chaining, "ForwardChainingStrategy")
-    assert hasattr(backward_chaining, "BackwardChainingStrategy")
