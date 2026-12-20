@@ -43,3 +43,39 @@ def test_editor_has_constants_tab():
     assert window.editor.constant_list is not None
     window.close()
     app.processEvents()
+
+
+
+def test_formula_builder_round_trips_quantifiers_and_connectives():
+    from expert_system.presentation.formula_editor import FormulaBuilderDialog
+
+    app = QApplication.instance() or QApplication([])
+    formula = {
+        "kind": "forall",
+        "variable": {"kind": "variable", "name": "x"},
+        "formula": {
+            "kind": "implies",
+            "antecedent": {
+                "kind": "and",
+                "formulas": [
+                    {"kind": "atom", "predicate": "T", "arguments": [{"kind": "variable", "name": "x"}]},
+                    {"kind": "atom", "predicate": "K", "arguments": [{"kind": "variable", "name": "x"}]},
+                ],
+            },
+            "consequent": {
+                "kind": "atom", "predicate": "M",
+                "arguments": [{"kind": "variable", "name": "x"}],
+            },
+        },
+    }
+    facts = [
+        {"atom": {"predicate": "T", "arguments": [{"kind": "constant", "name": "A"}]}},
+        {"atom": {"predicate": "K", "arguments": [{"kind": "constant", "name": "A"}]}},
+        {"atom": {"predicate": "M", "arguments": [{"kind": "constant", "name": "A"}]}},
+    ]
+    dialog = FormulaBuilderDialog(formula, facts=facts, constants=["A"])
+    assert dialog.formula_data() == formula
+    assert dialog.root_node.kind_combo.currentData() == "forall"
+    assert dialog.root_node.children[0][1].kind_combo.currentData() == "implies"
+    dialog.close()
+    app.processEvents()
