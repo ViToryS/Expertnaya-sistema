@@ -66,7 +66,7 @@ class BackwardChainingStrategy:
         if kind is None:
             kind = "goal" if isinstance(formula, Atom) else "check"
         if title is None:
-            title = "ЦЕЛЬ" if kind == "goal" else "ПРОВЕРКА ФОРМУЛЫ"
+            title = ("ЦЕЛЬ ДОКАЗАТЕЛЬСТВА" if parent is None else "ПОДЦЕЛЬ") if kind == "goal" else "ПРОВЕРКА ФОРМУЛЫ"
         node = BackwardTraceNode(
             kind=kind, formula=formula, title=title, detail=detail,
             formula_index=formula_index,
