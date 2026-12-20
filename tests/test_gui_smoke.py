@@ -58,6 +58,66 @@ def test_formula_list_uses_wrapped_multiline_items():
     app.processEvents()
 
 
+def test_database_name_row_height_tracks_available_width():
+    from PyQt6.QtCore import QRect
+    from PyQt6.QtWidgets import QStyleOptionViewItem
+    from expert_system.presentation.main_window import (
+        DatabaseListWidget, WrappedTextItemDelegate,
+    )
+
+    app = QApplication.instance() or QApplication([])
+    listing = DatabaseListWidget()
+    listing.setWordWrap(True)
+    delegate = WrappedTextItemDelegate(listing)
+    listing.setItemDelegate(delegate)
+    item = __import__(
+        "PyQt6.QtWidgets", fromlist=["QListWidgetItem"]
+    ).QListWidgetItem("Длинное название базы знаний " * 8)
+    listing.addItem(item)
+
+    option = QStyleOptionViewItem()
+    option.widget = listing
+    option.font = listing.font()
+    option.rect = QRect(0, 0, 230, 40)
+    wide_height = delegate.sizeHint(option, listing.model().index(0, 0)).height()
+    option.rect = QRect(0, 0, 145, 40)
+    narrow_height = delegate.sizeHint(option, listing.model().index(0, 0)).height()
+
+    assert listing.textElideMode().name == "ElideNone"
+    assert narrow_height > wide_height
+    listing.close()
+    app.processEvents()
+
+
+def test_questionnaire_answers_share_one_row_without_forced_height():
+    app = QApplication.instance() or QApplication([])
+    root = Path(__file__).resolve().parents[1]
+    window = MainWindow(root)
+    page = window.questionnaire
+    page.questions = [{
+        "id": "q_test",
+        "text": "Тестовый вопрос?",
+        "answers": [
+            {"id": "yes", "label": "Да"},
+            {"id": "no", "label": "Нет"},
+            {"id": "unknown", "label": "Не знаю"},
+        ],
+    }]
+    page.index = 0
+    page.show_question()
+
+    assert page.answers_layout.count() == 3
+    assert page.answers_widget.minimumHeight() == 0
+    for index in range(3):
+        assert page.answers_layout.stretch(index) == 1
+        card = page.answers_layout.itemAt(index).widget()
+        assert card.label.wordWrap()
+        assert card.radio.text() == ""
+    assert len(page.group.buttons()) == 3
+    window.close()
+    app.processEvents()
+
+
 
 def test_formula_builder_round_trips_quantifiers_and_connectives():
     from expert_system.presentation.formula_editor import FormulaBuilderDialog
