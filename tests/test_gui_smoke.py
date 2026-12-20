@@ -512,7 +512,9 @@ def test_formula_html_uses_compact_semantic_operation_labels():
     })
 
     rendered = format_formula_html(formula)
-    assert "ДЛЯ КАЖДОГО x" in rendered
+    assert "Для всех x" in rendered
+    assert "ДЛЯ КАЖДОГО" not in rendered
+    assert "margin-left:" in rendered
     assert "ЕСЛИ" in rendered
     assert "ТО" in rendered
     assert "И" in rendered
@@ -542,3 +544,43 @@ def test_formula_list_uses_rich_wrapped_formula_cards():
     assert item.sizeHint().height() >= 48
     listing.close()
     app.processEvents()
+
+
+
+def test_formula_html_indents_conditions_and_highlights_conclusion():
+    from expert_system.infrastructure.json_repository import JsonKnowledgeBaseRepository
+    from expert_system.inference.formatting import format_formula_html
+
+    formula = JsonKnowledgeBaseRepository().formula_from_dict({
+        "kind": "forall",
+        "variable": {"kind": "variable", "name": "person"},
+        "formula": {
+            "kind": "implies",
+            "antecedent": {
+                "kind": "and",
+                "formulas": [
+                    {"kind": "atom", "predicate": "ПовышеннаяТемпература",
+                     "arguments": [{"kind": "variable", "name": "person"}]},
+                    {"kind": "atom", "predicate": "Кашель",
+                     "arguments": [{"kind": "variable", "name": "person"}]},
+                    {"kind": "atom", "predicate": "БольВГорле",
+                     "arguments": [{"kind": "variable", "name": "person"}]},
+                ],
+            },
+            "consequent": {
+                "kind": "atom", "predicate": "РекомендуетсяСвязатьсяСВрачом",
+                "arguments": [{"kind": "variable", "name": "person"}],
+            },
+        },
+    })
+    rendered = format_formula_html(formula)
+    assert "Для всех person" in rendered
+    assert "Повышенная Температура" in rendered
+    assert "Кашель" in rendered
+    assert "Боль В Горле" in rendered
+    assert "Рекомендуется Связаться С Врачом" in rendered
+    assert rendered.index("ЕСЛИ") < rendered.index("Повышенная")
+    assert rendered.index("Боль В Горле") < rendered.index("ТО")
+    assert "background-color:#263b35" in rendered
+    highlighted = format_formula_html(formula, highlight_conclusion=True)
+    assert "background-color:#263b35" in highlighted

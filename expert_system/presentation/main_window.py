@@ -562,7 +562,7 @@ class QuestionnairePage(QWidget):
         self.result_label.setObjectName("ResultText")
         self.result_label.setWordWrap(True)
         result_layout.addWidget(self.result_label)
-        self.derived_list = QListWidget()
+        self.derived_list = FormulaListWidget()
         self.derived_list.setObjectName("DerivedList")
         self.derived_list.setMaximumHeight(190)
         result_layout.addWidget(self.derived_list)
@@ -803,7 +803,9 @@ class QuestionnairePage(QWidget):
                     if derived else "Новых следствий из имеющихся фактов не получено."
                 )
                 for atom in derived:
-                    self.derived_list.addItem(format_formula(atom))
+                    self.derived_list.add_formula_html(
+                        format_formula_html(atom, highlight_conclusion=True)
+                    )
                 self.last_details = [
                     f"Стратегия: {METHODS[method]}",
                     f"Исходных фактов: {len(initial)}",

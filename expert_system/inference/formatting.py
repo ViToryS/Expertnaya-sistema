@@ -106,20 +106,19 @@ def format_formula_pretty(formula, indent=0):
     return pad + str(formula)
 
 
-def format_formula_html(formula):
-    """Компактная семантическая запись формулы для интерфейса приложения."""
+def format_formula_html(formula, highlight_conclusion=False):
+    """Render formulas as indented logical blocks, similar to formatted code."""
     from html import escape
 
     def badge(text, kind):
-        color, background = {
+        palette = {
             "not": ("#fecdd3", "#542632"),
             "and": ("#bbf7d0", "#203d31"),
             "or": ("#fde68a", "#493a1d"),
             "implies": ("#ddd6fe", "#35294f"),
             "iff": ("#fbcfe8", "#4b2940"),
-            "forall": ("#a5f3fc", "#1d3d46"),
-            "exists": ("#c7d2fe", "#2d3154"),
-        }[kind]
+        }
+        color, background = palette[kind]
         return (
             f'<span style="color:{color}; background-color:{background}; '
             f'font-size:9pt; font-weight:700; padding:2px 6px; '
@@ -137,58 +136,84 @@ def format_formula_html(formula):
             )
         return f'<span style="color:#8bd5f5; font-weight:650;">{name}</span>'
 
-    if isinstance(formula, Atom):
-        return atom_html(formula)
-
-    if isinstance(formula, Negation):
-        inner = format_formula_html(formula.formula)
-        if _needs_parens(formula.formula):
-            inner = f'<span style="color:#aaa2b8;">(</span>{inner}<span style="color:#aaa2b8;">)</span>'
-        return f'{badge("НЕ", "not")} {inner}'
-
-    if isinstance(formula, Conjunction):
-        parts = []
-        for item in formula.formulas:
-            part = format_formula_html(item)
-            if _needs_parens(item):
-                part = f'<span style="color:#aaa2b8;">(</span>{part}<span style="color:#aaa2b8;">)</span>'
-            parts.append(part)
-        return f' {badge("И", "and")} '.join(parts)
-
-    if isinstance(formula, Disjunction):
-        parts = []
-        for item in formula.formulas:
-            part = format_formula_html(item)
-            if _needs_parens(item):
-                part = f'<span style="color:#aaa2b8;">(</span>{part}<span style="color:#aaa2b8;">)</span>'
-            parts.append(part)
-        return f' {badge("ИЛИ", "or")} '.join(parts)
-
-    if isinstance(formula, Implication):
-        left = format_formula_html(formula.antecedent)
-        right = format_formula_html(formula.consequent)
-        if _needs_parens(formula.antecedent):
-            left = f'<span style="color:#aaa2b8;">(</span>{left}<span style="color:#aaa2b8;">)</span>'
-        if _needs_parens(formula.consequent):
-            right = f'<span style="color:#aaa2b8;">(</span>{right}<span style="color:#aaa2b8;">)</span>'
-        return f'{badge("ЕСЛИ", "implies")} {left} {badge("ТО", "implies")} {right}'
-
-    if isinstance(formula, Biconditional):
-        left = format_formula_html(formula.left)
-        right = format_formula_html(formula.right)
+    def row(value, depth=0, extra=""):
         return (
-            f'{left} {badge("ТОГДА И ТОЛЬКО ТОГДА, КОГДА", "iff")} {right}'
+            f'<p style="margin-top:0px; margin-bottom:6px; '
+            f'margin-left:{depth * 22}px; {extra}">{value}</p>'
         )
 
-    if isinstance(formula, QuantifiedFormula):
-        is_forall = formula.quantifier.value == "forall"
-        kind = "forall" if is_forall else "exists"
-        variable = escape(format_term(formula.variable))
-        label = f"ДЛЯ КАЖДОГО {variable}" if is_forall else f"СУЩЕСТВУЕТ {variable}"
-        inner = format_formula_html(formula.formula)
-        return f'{badge(label, kind)} {inner}'
+    def inline(node):
+        if isinstance(node, Atom):
+            return atom_html(node)
+        if isinstance(node, Negation) and isinstance(node.formula, Atom):
+            return badge("НЕ", "not") + " " + atom_html(node.formula)
+        return None
 
-    return escape(str(formula))
+    def render_conclusion(node, depth):
+        value = render(node, depth + 1)
+        return (
+            f'<div style="margin-left:{(depth + 1) * 22}px; margin-top:2px; '
+            f'margin-bottom:7px; padding:8px 11px; background-color:#263b35; '
+            f'border:1px solid #47745f; border-radius:8px; '
+            f'color:#d1fae5; font-size:14pt; font-weight:650;">{value}</div>'
+        )
+
+    def render(node, depth=0):
+        if isinstance(node, Atom):
+            return row(atom_html(node), depth)
+        if isinstance(node, QuantifiedFormula):
+            label = "Для всех" if node.quantifier.value == "forall" else "Существует"
+            variable = escape(format_term(node.variable))
+            header = row(
+                f'<span style="color:#e9e2f3; font-size:13pt; font-weight:400;">'
+                f'{label} {variable}</span>',
+                depth,
+                "margin-bottom:9px;",
+            )
+            return header + render(node.formula, depth + 1)
+        if isinstance(node, Implication):
+            return (
+                row(badge("ЕСЛИ", "implies"), depth, "margin-bottom:7px;")
+                + render(node.antecedent, depth + 1)
+                + row(badge("ТО", "implies"), depth, "margin-top:5px; margin-bottom:7px;")
+                + render_conclusion(node.consequent, depth)
+            )
+        if isinstance(node, (Conjunction, Disjunction)):
+            operator = "И" if isinstance(node, Conjunction) else "ИЛИ"
+            kind = "and" if isinstance(node, Conjunction) else "or"
+            parts = []
+            for index, child in enumerate(node.formulas):
+                marker = "" if index == 0 else badge(operator, kind) + " "
+                simple = inline(child)
+                if simple is not None:
+                    parts.append(row(marker + simple, depth))
+                else:
+                    if marker:
+                        parts.append(row(marker, depth, "margin-bottom:2px;"))
+                    parts.append(render(child, depth + 1))
+            return "".join(parts)
+        if isinstance(node, Negation):
+            simple = inline(node.formula)
+            if simple is not None:
+                return row(simple, depth)
+            return row(badge("НЕ", "not"), depth) + render(node.formula, depth + 1)
+        if isinstance(node, Biconditional):
+            return (
+                render(node.left, depth + 1)
+                + row(badge("ТОГДА И ТОЛЬКО ТОГДА, КОГДА", "iff"), depth)
+                + render(node.right, depth + 1)
+            )
+        return row(escape(str(node)), depth)
+
+    rendered = render(formula)
+    if highlight_conclusion:
+        return (
+            '<div style="padding:9px 12px; background-color:#263b35; '
+            'border:1px solid #47745f; border-radius:9px; '
+            'color:#d1fae5; font-size:14pt; font-weight:650;">'
+            + rendered + '</div>'
+        )
+    return rendered
 
 def _needs_parens(formula):
     return isinstance(formula, (Conjunction, Disjunction, Implication, Biconditional))
