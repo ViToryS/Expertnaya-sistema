@@ -862,7 +862,8 @@ class KnowledgeBasePage(QWidget):
                 item = QListWidgetItem()
                 item.setData(Qt.ItemDataRole.UserRole, str(path))
                 metrics = QFontMetrics(self.items.font())
-                text_width = max(90, self.items.viewport().width() - 24)
+                list_width = min(self.items.maximumWidth(), 195)
+                text_width = max(90, list_width - 24)
                 bounds = metrics.boundingRect(
                     QRect(0, 0, text_width, 1000),
                     int(Qt.TextFlag.TextWordWrap),
@@ -878,7 +879,7 @@ class KnowledgeBasePage(QWidget):
                 )
                 label.setStyleSheet("background: transparent; border: none;")
                 item.setSizeHint(QSize(
-                    self.items.viewport().width(),
+                    list_width,
                     max(54, bounds.height() + 16),
                 ))
                 self.items.addItem(item)
