@@ -848,6 +848,28 @@ class KnowledgeBasePage(QWidget):
         collect(self.data)
         return names
 
+    def _known_predicates(self):
+        """Return predicate names and arities already declared in the knowledge base."""
+        predicates = {}
+
+        def collect(value):
+            if isinstance(value, dict):
+                if isinstance(value.get("predicate"), str) and isinstance(value.get("arguments"), list):
+                    name = value["predicate"].strip()
+                    arity = len(value["arguments"])
+                    if name and (name not in predicates or predicates[name] == arity):
+                        predicates[name] = arity
+                for child in value.values():
+                    collect(child)
+            elif isinstance(value, list):
+                for child in value:
+                    collect(child)
+
+        collect(self.data.get("facts", []))
+        collect(self.data.get("formulas", []))
+        collect(self.data.get("questionnaire", {}).get("questions", []))
+        return dict(sorted(predicates.items(), key=lambda item: item[0].casefold()))
+
     def _constant_used_in_formulas(self, name):
         def contains(value):
             if isinstance(value, dict):
@@ -1044,6 +1066,7 @@ class KnowledgeBasePage(QWidget):
         questions = self.data.setdefault("questionnaire", {}).setdefault("questions", [])
         dialog = QuestionnaireQuestionDialog(
             constants=self._known_constants(),
+            predicates=self._known_predicates(),
             add_constant_callback=self._create_constant_from_fact,
             existing_ids=[item.get("id") for item in questions],
             parent=self,
@@ -1062,6 +1085,7 @@ class KnowledgeBasePage(QWidget):
         index = self.question_list.currentRow()
         dialog = QuestionnaireQuestionDialog(
             questions[index], constants=self._known_constants(),
+            predicates=self._known_predicates(),
             add_constant_callback=self._create_constant_from_fact,
             existing_ids=[item.get("id") for item in questions],
             parent=self,
