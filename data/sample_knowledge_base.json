@@ -1,0 +1,210 @@
+{
+  "schema_version": 1,
+  "name": "Профориентация — демонстрационная база",
+  "description": "Пример базы знаний для определения склонностей. Ответы анкеты преобразуются в факты, после чего запускается прямой логический вывод.",
+  "facts": [],
+  "rules": [
+    {
+      "id": "R1",
+      "description": "Интерес к программированию указывает на техническую направленность.",
+      "premises": [
+        {
+          "predicate": "ИнтересуетсяПрограммированием",
+          "arguments": [
+            {
+              "kind": "variable",
+              "name": "person"
+            }
+          ]
+        }
+      ],
+      "conclusion": {
+        "predicate": "ТехническийСклад",
+        "arguments": [
+          {
+            "kind": "variable",
+            "name": "person"
+          }
+        ]
+      }
+    },
+    {
+      "id": "R2",
+      "description": "Любовь к математике указывает на техническую направленность.",
+      "premises": [
+        {
+          "predicate": "ЛюбитМатематику",
+          "arguments": [
+            {
+              "kind": "variable",
+              "name": "person"
+            }
+          ]
+        }
+      ],
+      "conclusion": {
+        "predicate": "ТехническийСклад",
+        "arguments": [
+          {
+            "kind": "variable",
+            "name": "person"
+          }
+        ]
+      }
+    },
+    {
+      "id": "R3",
+      "description": "Интерес к анализу формирует аналитическую характеристику.",
+      "premises": [
+        {
+          "predicate": "ЛюбитАнализ",
+          "arguments": [
+            {
+              "kind": "variable",
+              "name": "person"
+            }
+          ]
+        }
+      ],
+      "conclusion": {
+        "predicate": "АналитическийСклад",
+        "arguments": [
+          {
+            "kind": "variable",
+            "name": "person"
+          }
+        ]
+      }
+    },
+    {
+      "id": "R4",
+      "description": "Техническая и аналитическая направленность дают основание рассмотреть Data Science.",
+      "premises": [
+        {
+          "predicate": "ТехническийСклад",
+          "arguments": [
+            {
+              "kind": "variable",
+              "name": "person"
+            }
+          ]
+        },
+        {
+          "predicate": "АналитическийСклад",
+          "arguments": [
+            {
+              "kind": "variable",
+              "name": "person"
+            }
+          ]
+        }
+      ],
+      "conclusion": {
+        "predicate": "ПодходитDataScience",
+        "arguments": [
+          {
+            "kind": "variable",
+            "name": "person"
+          }
+        ]
+      }
+    }
+  ],
+  "questionnaire": {
+    "questions": [
+      {
+        "id": "programming",
+        "text": "Вам интересно программирование и создание программ?",
+        "answers": [
+          {
+            "id": "yes",
+            "label": "Да, мне это интересно",
+            "facts": [
+              {
+                "predicate": "ИнтересуетсяПрограммированием",
+                "arguments": [
+                  {
+                    "kind": "constant",
+                    "name": "Пользователь"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "no",
+            "label": "Нет, скорее неинтересно",
+            "facts": []
+          },
+          {
+            "id": "skip",
+            "label": "Затрудняюсь ответить",
+            "facts": []
+          }
+        ]
+      },
+      {
+        "id": "math",
+        "text": "Вам нравится математика и решение задач?",
+        "answers": [
+          {
+            "id": "yes",
+            "label": "Да",
+            "facts": [
+              {
+                "predicate": "ЛюбитМатематику",
+                "arguments": [
+                  {
+                    "kind": "constant",
+                    "name": "Пользователь"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "no",
+            "label": "Нет",
+            "facts": []
+          },
+          {
+            "id": "skip",
+            "label": "Затрудняюсь ответить",
+            "facts": []
+          }
+        ]
+      },
+      {
+        "id": "analysis",
+        "text": "Вам нравится анализировать информацию, искать закономерности и делать выводы?",
+        "answers": [
+          {
+            "id": "yes",
+            "label": "Да",
+            "facts": [
+              {
+                "predicate": "ЛюбитАнализ",
+                "arguments": [
+                  {
+                    "kind": "constant",
+                    "name": "Пользователь"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "no",
+            "label": "Нет",
+            "facts": []
+          },
+          {
+            "id": "skip",
+            "label": "Затрудняюсь ответить",
+            "facts": []
+          }
+        ]
+      }
+    ]
+  }
+}
