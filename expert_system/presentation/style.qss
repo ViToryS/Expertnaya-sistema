@@ -358,8 +358,9 @@ QRadioButton#AnswerOption {
     background: #1f1b29;
     border: 1px solid #383246;
     border-radius: 12px;
-    padding: 14px 16px;
+    padding: 10px 16px;
     spacing: 12px;
+    min-height: 24px;
     font-size: 14px;
 }
 
