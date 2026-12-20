@@ -68,11 +68,7 @@ def _atom_templates(facts=None, formulas=None):
             return
         key = (
             atom["predicate"],
-            tuple(
-                (term.get("kind"), term.get("name"))
-                for term in atom.get("arguments", [])
-                if isinstance(term, dict)
-            ),
+            len(atom.get("arguments", [])),
         )
         if key not in seen:
             seen.add(key)
