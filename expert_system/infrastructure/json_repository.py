@@ -34,9 +34,7 @@ class JsonKnowledgeBaseRepository:
             for item in data.get("formulas", data.get("axioms", []))
         ]
 
-        # The declared object catalog is part of the finite domain. Also recover
-        # constants referenced by legacy facts, formulas, and questionnaire data.
-        constants = {
+                        constants = {
             Constant(name) for name in data.get("constants", [])
             if isinstance(name, str) and name.strip()
         }
@@ -54,9 +52,7 @@ class JsonKnowledgeBaseRepository:
         collect_constants(data)
         constants.add(Constant(DEFAULT_USER_CONSTANT))
 
-        # Backward compatibility only: old production records are translated once
-        # into universally quantified implications. They are never kept as rules.
-        for index, item in enumerate(data.get("rules", []), start=1):
+                        for index, item in enumerate(data.get("rules", []), start=1):
             premises = tuple(self.atom_from_dict(atom) for atom in item.get("premises", []))
             if not premises:
                 raise ValueError(f"Старая запись rules[{index - 1}] не содержит посылок.")
