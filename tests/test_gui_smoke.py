@@ -89,6 +89,13 @@ def test_formula_builder_round_trips_quantifiers_and_connectives():
     dialog = FormulaBuilderDialog(formula, facts=facts, constants=["A"])
     assert dialog.formula_data() == formula
     assert dialog.root_node.kind_combo.currentData() == "forall"
+    quantifier_variable = dialog.root_node.variable_combo
+    assert not quantifier_variable.isEditable()
+    assert [quantifier_variable.itemText(i) for i in range(quantifier_variable.count())] == [
+        "x", "y", "z"
+    ]
+    assert quantifier_variable.currentText() == "x"
+    assert not hasattr(dialog.root_node, "variable_edit")
     assert dialog.root_node.children[0][1].kind_combo.currentData() == "implies"
     dialog.close()
     app.processEvents()
