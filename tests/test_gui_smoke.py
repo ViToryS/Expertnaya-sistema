@@ -475,3 +475,70 @@ def test_formula_builder_offers_predicates_from_catalogue():
     assert "Родитель" in choices
     dialog.close()
     app.processEvents()
+
+
+
+def test_formula_html_uses_compact_semantic_operation_labels():
+    from expert_system.infrastructure.json_repository import JsonKnowledgeBaseRepository
+    from expert_system.inference.formatting import format_formula_html
+
+    repository = JsonKnowledgeBaseRepository()
+    formula = repository.formula_from_dict({
+        "kind": "forall",
+        "variable": {"kind": "variable", "name": "x"},
+        "formula": {
+            "kind": "implies",
+            "antecedent": {
+                "kind": "and",
+                "formulas": [
+                    {
+                        "kind": "atom", "predicate": "Студент",
+                        "arguments": [{"kind": "variable", "name": "x"}],
+                    },
+                    {
+                        "kind": "atom", "predicate": "Работник",
+                        "arguments": [{"kind": "variable", "name": "x"}],
+                    },
+                ],
+            },
+            "consequent": {
+                "kind": "not",
+                "formula": {
+                    "kind": "atom", "predicate": "ИмеетОграничение",
+                    "arguments": [{"kind": "variable", "name": "x"}],
+                },
+            },
+        },
+    })
+
+    rendered = format_formula_html(formula)
+    assert "ДЛЯ КАЖДОГО x" in rendered
+    assert "ЕСЛИ" in rendered
+    assert "ТО" in rendered
+    assert "И" in rendered
+    assert "НЕ" in rendered
+    assert "→" not in rendered
+    assert "∀" not in rendered
+    assert "background-color:" in rendered
+    assert "Студент" in rendered
+
+
+def test_formula_list_uses_rich_wrapped_formula_cards():
+    from PyQt6.QtWidgets import QLabel
+    from expert_system.presentation.main_window import FormulaListWidget
+
+    app = QApplication.instance() or QApplication([])
+    listing = FormulaListWidget()
+    listing.resize(420, 300)
+    listing.add_formula_html(
+        '<span style="background-color:#542632;">НЕ</span> '
+        '<span style="color:#8bd5f5;">Студент(x)</span>'
+    )
+    item = listing.item(0)
+    label = listing.itemWidget(item)
+    assert isinstance(label, QLabel)
+    assert label.wordWrap()
+    assert label.textFormat().name == "RichText"
+    assert item.sizeHint().height() >= 48
+    listing.close()
+    app.processEvents()
