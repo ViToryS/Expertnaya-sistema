@@ -1543,7 +1543,9 @@ class KnowledgeBasePage(QWidget):
         if not self._require_data():
             return
         dialog = FormulaBuilderDialog(
-            facts=self.data.get("facts", []), constants=self._known_constants(),
+            facts=self.data.get("facts", []),
+            formulas=self.data.get("formulas", []),
+            constants=self._known_constants(),
             predicates=self._known_predicates(), parent=self
         )
         if dialog.exec():
@@ -1560,6 +1562,7 @@ class KnowledgeBasePage(QWidget):
         item = self.data["formulas"][index]
         dialog = FormulaBuilderDialog(
             item.get("formula", item), facts=self.data.get("facts", []),
+            formulas=self.data.get("formulas", []),
             constants=self._known_constants(), predicates=self._known_predicates(),
             parent=self
         )
