@@ -42,15 +42,16 @@ class BackwardChainingStrategy:
             )
 
         positive = {fact.atom for fact in knowledge_base.facts}
-        negative = explicit_negative_atoms(knowledge_base)
+        domain = collect_constants(knowledge_base)
+        negative = explicit_negative_atoms(knowledge_base, domain)
         rule_ids = []
-        for atom in self._atoms(goal):
+        grounded_goal = self._ground_quantifiers(goal, domain)
+        for atom in self._atoms(grounded_goal):
             proof = self._prove_goal(knowledge_base, atom, {}, (), 0, set())
             if proof is not None:
                 rule_ids.extend(proof[0])
                 positive.add(atom)
-        domain = collect_constants(knowledge_base)
-        value = evaluate_formula(goal, positive, negative, domain)
+        value = evaluate_formula(grounded_goal, positive, negative, domain)
         if value is True:
             return BackwardProof(
                 True, goal, tuple(dict.fromkeys(rule_ids)), (),
@@ -61,6 +62,35 @@ class BackwardChainingStrategy:
         else:
             reason = "Цель не доказана: для её оценки не хватает фактов."
         return BackwardProof(False, goal, tuple(dict.fromkeys(rule_ids)), (), reason)
+
+    def _ground_quantifiers(self, formula, domain):
+        if isinstance(formula, QuantifiedFormula):
+            instances = [
+                self._ground_quantifiers(
+                    substitute_formula(formula.formula, {formula.variable: value}), domain
+                )
+                for value in domain
+            ]
+            if formula.quantifier.value == "forall":
+                return Conjunction(tuple(instances))
+            return Disjunction(tuple(instances))
+        if isinstance(formula, Negation):
+            return Negation(self._ground_quantifiers(formula.formula, domain))
+        if isinstance(formula, Conjunction):
+            return Conjunction(tuple(self._ground_quantifiers(item, domain) for item in formula.formulas))
+        if isinstance(formula, Disjunction):
+            return Disjunction(tuple(self._ground_quantifiers(item, domain) for item in formula.formulas))
+        if isinstance(formula, Implication):
+            return Implication(
+                self._ground_quantifiers(formula.antecedent, domain),
+                self._ground_quantifiers(formula.consequent, domain),
+            )
+        if isinstance(formula, Biconditional):
+            return Biconditional(
+                self._ground_quantifiers(formula.left, domain),
+                self._ground_quantifiers(formula.right, domain),
+            )
+        return formula
 
     def _atoms(self, formula):
         if isinstance(formula, Atom):
