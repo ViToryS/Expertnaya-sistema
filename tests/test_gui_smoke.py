@@ -705,3 +705,46 @@ def test_formula_builder_offers_predicate_templates_from_krasnoyarsk_formulas():
 
     dialog.close()
     app.processEvents()
+
+
+def test_backward_proof_keeps_goal_to_fact_trace():
+    from expert_system.domain.formulas import (
+        Atom, Implication, QuantifiedFormula, Quantifier,
+    )
+    from expert_system.domain.knowledge_base import Fact, KnowledgeBase
+    from expert_system.domain.terms import Constant, Variable
+    from expert_system.inference.backward_chaining import BackwardChainingStrategy
+
+    user = Constant("Пользователь")
+    variable = Variable("x")
+    knowledge_base = KnowledgeBase(
+        name="Тест обратного вывода",
+        facts={Fact(Atom("A", (user,)))},
+        formulas=[
+            QuantifiedFormula(
+                Quantifier.UNIVERSAL,
+                variable,
+                Implication(
+                    Atom("A", (variable,)),
+                    Atom("B", (variable,)),
+                ),
+            )
+        ],
+        constants={user},
+    )
+
+    proof = BackwardChainingStrategy().prove(
+        knowledge_base, Atom("B", (user,))
+    )
+
+    assert proof.proved
+    assert proof.trace is not None
+    assert proof.trace.kind == "goal"
+    assert proof.trace.proved is True
+    rule = proof.trace.children[0]
+    assert rule.kind == "rule"
+    assert rule.proved is True
+    premise = rule.children[0]
+    assert premise.formula == Atom("A", (user,))
+    assert premise.children[0].kind == "fact"
+    assert premise.children[0].proved is True
