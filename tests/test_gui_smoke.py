@@ -660,6 +660,9 @@ def test_forward_proof_graph_dialog_renders_a_complete_chain():
         if isinstance(child, QGraphicsTextItem)
     ]
     assert len(text_items) == 5
+    rendered_cards = [item.toHtml() for item in text_items]
+    assert any("Для всех" in html for html in rendered_cards)
+    assert any("ЕСЛИ" in html and "ТО" in html for html in rendered_cards)
     text_left_edges = {
         round(item.sceneBoundingRect().left(), 1) for item in text_items
     }
@@ -754,5 +757,13 @@ def test_backward_proof_keeps_goal_to_fact_trace():
     app = QApplication.instance() or QApplication([])
     dialog = BackwardProofGraphDialog(proof)
     assert dialog.graph.graph_scene.items()
+    from PyQt6.QtWidgets import QGraphicsTextItem
+    graph_text = [
+        item.toHtml()
+        for item in dialog.graph.graph_scene.items()
+        if isinstance(item, QGraphicsTextItem)
+    ]
+    assert any("Для всех" in html for html in graph_text)
+    assert any("ЕСЛИ" in html and "ТО" in html for html in graph_text)
     dialog.close()
     app.processEvents()
