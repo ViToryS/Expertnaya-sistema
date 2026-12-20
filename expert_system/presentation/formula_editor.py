@@ -15,14 +15,14 @@ from expert_system.inference.formatting import format_formula, format_formula_ht
 REPOSITORY = JsonKnowledgeBaseRepository()
 
 NODE_LABELS = {
-    "atom": "Атомарная формула",
-    "not": "Отрицание (¬)",
-    "and": "И (∧)",
-    "or": "ИЛИ (∨)",
-    "implies": "Импликация (→)",
-    "iff": "Эквивалентность (↔)",
-    "forall": "Для всех (∀)",
-    "exists": "Существует (∃)",
+    "atom": "Атомарное выражение",
+    "not": "НЕ",
+    "and": "И",
+    "or": "ИЛИ",
+    "implies": "Если … то …",
+    "iff": "Тогда и только тогда",
+    "forall": "Для каждого",
+    "exists": "Существует",
 }
 
 # Цвет левой полоски и акцента карточки по типу узла
@@ -490,14 +490,14 @@ class FormulaBuilderDialog(QDialog):
         layout.addWidget(hint)
 
         legend = QLabel(
-            '<span style="color:#38bdf8;">■ предикат</span> &nbsp; '
-            '<span style="color:#fb7185;">■ ¬</span> &nbsp; '
-            '<span style="color:#4ade80;">■ ∧</span> &nbsp; '
-            '<span style="color:#fbbf24;">■ ∨</span> &nbsp; '
-            '<span style="color:#a78bfa;">■ →</span> &nbsp; '
-            '<span style="color:#f472b6;">■ ↔</span> &nbsp; '
-            '<span style="color:#22d3ee;">■ ∀</span> &nbsp; '
-            '<span style="color:#818cf8;">■ ∃</span>'
+            '<span style="color:#8bd5f5;">● предикат</span> &nbsp; '
+            '<span style="color:#fecdd3;">● НЕ</span> &nbsp; '
+            '<span style="color:#bbf7d0;">● И</span> &nbsp; '
+            '<span style="color:#fde68a;">● ИЛИ</span> &nbsp; '
+            '<span style="color:#ddd6fe;">● ЕСЛИ … ТО</span> &nbsp; '
+            '<span style="color:#fbcfe8;">● эквивалентность</span> &nbsp; '
+            '<span style="color:#a5f3fc;">● для каждого</span> &nbsp; '
+            '<span style="color:#c7d2fe;">● существует</span>'
         )
         legend.setTextFormat(Qt.TextFormat.RichText)
         legend.setWordWrap(True)
