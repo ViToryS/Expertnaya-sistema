@@ -1,0 +1,28 @@
+В файле expert_system/presentation/main_window.py сделай две небольшие замены, чтобы имена предикатов и аргументов отображались читаемо.
+
+1. Добавь импорт рядом с остальными импортами:
+
+import re
+
+2. Полностью замени существующую функцию atom_text на эту:
+
+def display_name(value):
+    value = value.replace("_", " ")
+    return re.sub(r"(?<=[а-яёa-z])(?=[А-ЯЁA-Z])", " ", value)
+
+
+def atom_text(atom):
+    arguments = [display_name(item.get("name", "")) for item in atom.get("arguments", [])]
+    predicate = display_name(atom.get("predicate", "Предикат"))
+    return f'{predicate} ({", ".join(arguments)})' if arguments else predicate
+
+3. В методе QuestionnairePage.finish найди строку:
+
+output.append(f'{atom.predicate}({", ".join(names)})' if names else atom.predicate)
+
+Замени её на:
+
+predicate = display_name(atom.predicate)
+output.append(f'{predicate} ({", ".join(display_name(name) for name in names)})' if names else predicate)
+
+Так «ПодходитDataScience» будет отображаться как «Подходит Data Science», а «интересуется_программированием» — как «интересуется программированием». В JSON исходные идентификаторы не меняются.

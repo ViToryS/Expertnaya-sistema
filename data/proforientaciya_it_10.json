@@ -1,0 +1,189 @@
+{
+  "schema_version": 1,
+  "name": "Профориентация в IT — демонстрационная база",
+  "description": "Небольшая демонстрационная экспертная система для выявления профессиональных интересов в IT. Ответы на десять вопросов преобразуются в факты, а правила Хорна выводят промежуточные характеристики и подходящие направления.",
+  "facts": [],
+  "rules": [
+    {
+      "id": "R01",
+      "description": "Интерес к программированию указывает на склонность к разработке ПО.",
+      "premises": [{"predicate": "ИнтересуетсяПрограммированием", "arguments": [{"kind": "variable", "name": "person"}]}],
+      "conclusion": {"predicate": "СклоненКРазработке", "arguments": [{"kind": "variable", "name": "person"}]}
+    },
+    {
+      "id": "R02",
+      "description": "Интерес к созданию приложений также указывает на склонность к разработке.",
+      "premises": [{"predicate": "ИнтересуетсяСозданиемПриложений", "arguments": [{"kind": "variable", "name": "person"}]}],
+      "conclusion": {"predicate": "СклоненКРазработке", "arguments": [{"kind": "variable", "name": "person"}]}
+    },
+    {
+      "id": "R03",
+      "description": "Интерес к анализу данных формирует аналитическую склонность.",
+      "premises": [{"predicate": "ЛюбитРаботатьСДанными", "arguments": [{"kind": "variable", "name": "person"}]}],
+      "conclusion": {"predicate": "АналитическаяСклонность", "arguments": [{"kind": "variable", "name": "person"}]}
+    },
+    {
+      "id": "R04",
+      "description": "Интерес к математике формирует математическую склонность.",
+      "premises": [{"predicate": "ЛюбитМатематику", "arguments": [{"kind": "variable", "name": "person"}]}],
+      "conclusion": {"predicate": "МатематическаяСклонность", "arguments": [{"kind": "variable", "name": "person"}]}
+    },
+    {
+      "id": "R05",
+      "description": "Сочетание математической и аналитической склонностей подходит для Data Science.",
+      "premises": [
+        {"predicate": "МатематическаяСклонность", "arguments": [{"kind": "variable", "name": "person"}]},
+        {"predicate": "АналитическаяСклонность", "arguments": [{"kind": "variable", "name": "person"}]}
+      ],
+      "conclusion": {"predicate": "ПодходитDataScience", "arguments": [{"kind": "variable", "name": "person"}]}
+    },
+    {
+      "id": "R06",
+      "description": "Интерес к поиску ошибок указывает на склонность к тестированию.",
+      "premises": [{"predicate": "ИнтересуетсяТестированием", "arguments": [{"kind": "variable", "name": "person"}]}],
+      "conclusion": {"predicate": "СклоненКТестированию", "arguments": [{"kind": "variable", "name": "person"}]}
+    },
+    {
+      "id": "R07",
+      "description": "Внимание к деталям дополнительно подходит для тестирования.",
+      "premises": [{"predicate": "ВнимателенКДеталям", "arguments": [{"kind": "variable", "name": "person"}]}],
+      "conclusion": {"predicate": "ПодходитТестирование", "arguments": [{"kind": "variable", "name": "person"}]}
+    },
+    {
+      "id": "R08",
+      "description": "Интерес к защите информации указывает на склонность к кибербезопасности.",
+      "premises": [{"predicate": "ИнтересуетсяБезопасностью", "arguments": [{"kind": "variable", "name": "person"}]}],
+      "conclusion": {"predicate": "СклоненККибербезопасности", "arguments": [{"kind": "variable", "name": "person"}]}
+    },
+    {
+      "id": "R09",
+      "description": "Интерес к компьютерным сетям поддерживает направление кибербезопасности.",
+      "premises": [{"predicate": "ИнтересуетсяСетями", "arguments": [{"kind": "variable", "name": "person"}]}],
+      "conclusion": {"predicate": "СетевойИнтерес", "arguments": [{"kind": "variable", "name": "person"}]}
+    },
+    {
+      "id": "R10",
+      "description": "Интерес к визуальному оформлению цифровых продуктов указывает на дизайнерскую склонность.",
+      "premises": [{"predicate": "ИнтересуетсяДизайном", "arguments": [{"kind": "variable", "name": "person"}]}],
+      "conclusion": {"predicate": "ДизайнерскаяСклонность", "arguments": [{"kind": "variable", "name": "person"}]}
+    },
+    {
+      "id": "R11",
+      "description": "Интерес к потребностям пользователей формирует ориентацию на пользовательский опыт.",
+      "premises": [{"predicate": "ИнтересуетсяПользовательскимОпытом", "arguments": [{"kind": "variable", "name": "person"}]}],
+      "conclusion": {"predicate": "ОриентированНаПользователя", "arguments": [{"kind": "variable", "name": "person"}]}
+    },
+    {
+      "id": "R12",
+      "description": "Дизайнерская склонность и ориентация на пользователя подходят для UX/UI-дизайна.",
+      "premises": [
+        {"predicate": "ДизайнерскаяСклонность", "arguments": [{"kind": "variable", "name": "person"}]},
+        {"predicate": "ОриентированНаПользователя", "arguments": [{"kind": "variable", "name": "person"}]}
+      ],
+      "conclusion": {"predicate": "ПодходитUXUIDesign", "arguments": [{"kind": "variable", "name": "person"}]}
+    },
+    {
+      "id": "R13",
+      "description": "Склонность к разработке вместе с математической подготовкой подходит для алгоритмической разработки.",
+      "premises": [
+        {"predicate": "СклоненКРазработке", "arguments": [{"kind": "variable", "name": "person"}]},
+        {"predicate": "МатематическаяСклонность", "arguments": [{"kind": "variable", "name": "person"}]}
+      ],
+      "conclusion": {"predicate": "ПодходитАлгоритмическаяРазработка", "arguments": [{"kind": "variable", "name": "person"}]}
+    }
+  ],
+  "questionnaire": {
+    "questions": [
+      {
+        "id": "q01",
+        "text": "Вам интересно писать программный код и разбираться, как работают программы?",
+        "answers": [
+          {"id": "yes", "label": "Да, программирование мне интересно", "facts": [{"predicate": "ИнтересуетсяПрограммированием", "arguments": [{"kind": "constant", "name": "Пользователь"}]}]},
+          {"id": "no", "label": "Нет", "facts": []},
+          {"id": "skip", "label": "Затрудняюсь ответить", "facts": []}
+        ]
+      },
+      {
+        "id": "q02",
+        "text": "Нравится ли вам создавать сайты, мобильные приложения или другие цифровые продукты?",
+        "answers": [
+          {"id": "yes", "label": "Да, хочу создавать приложения", "facts": [{"predicate": "ИнтересуетсяСозданиемПриложений", "arguments": [{"kind": "constant", "name": "Пользователь"}]}]},
+          {"id": "no", "label": "Нет", "facts": []},
+          {"id": "skip", "label": "Пока не знаю", "facts": []}
+        ]
+      },
+      {
+        "id": "q03",
+        "text": "Нравится ли вам математика, решение задач и поиск закономерностей?",
+        "answers": [
+          {"id": "yes", "label": "Да, люблю математические задачи", "facts": [{"predicate": "ЛюбитМатематику", "arguments": [{"kind": "constant", "name": "Пользователь"}]}]},
+          {"id": "no", "label": "Нет", "facts": []},
+          {"id": "skip", "label": "Затрудняюсь ответить", "facts": []}
+        ]
+      },
+      {
+        "id": "q04",
+        "text": "Интересно ли вам анализировать данные, сравнивать показатели и делать выводы?",
+        "answers": [
+          {"id": "yes", "label": "Да, мне нравится анализировать данные", "facts": [{"predicate": "ЛюбитРаботатьСДанными", "arguments": [{"kind": "constant", "name": "Пользователь"}]}]},
+          {"id": "no", "label": "Нет", "facts": []},
+          {"id": "skip", "label": "Не уверен(а)", "facts": []}
+        ]
+      },
+      {
+        "id": "q05",
+        "text": "Интересно ли вам проверять программы, искать ошибки и выяснять причины сбоев?",
+        "answers": [
+          {"id": "yes", "label": "Да, хочу заниматься тестированием", "facts": [{"predicate": "ИнтересуетсяТестированием", "arguments": [{"kind": "constant", "name": "Пользователь"}]}]},
+          {"id": "no", "label": "Нет", "facts": []},
+          {"id": "skip", "label": "Пока не знаю", "facts": []}
+        ]
+      },
+      {
+        "id": "q06",
+        "text": "Считаете ли вы себя внимательным человеком, который замечает мелкие несоответствия?",
+        "answers": [
+          {"id": "yes", "label": "Да, я внимателен(на) к деталям", "facts": [{"predicate": "ВнимателенКДеталям", "arguments": [{"kind": "constant", "name": "Пользователь"}]}]},
+          {"id": "no", "label": "Скорее нет", "facts": []},
+          {"id": "skip", "label": "Сложно сказать", "facts": []}
+        ]
+      },
+      {
+        "id": "q07",
+        "text": "Интересуетесь ли вы защитой информации и поиском уязвимостей?",
+        "answers": [
+          {"id": "yes", "label": "Да, кибербезопасность интересна", "facts": [{"predicate": "ИнтересуетсяБезопасностью", "arguments": [{"kind": "constant", "name": "Пользователь"}]}]},
+          {"id": "no", "label": "Нет", "facts": []},
+          {"id": "skip", "label": "Не знаю", "facts": []}
+        ]
+      },
+      {
+        "id": "q08",
+        "text": "Интересно ли вам разбираться в компьютерных сетях, серверах и обмене данными?",
+        "answers": [
+          {"id": "yes", "label": "Да, сетевые технологии интересны", "facts": [{"predicate": "ИнтересуетсяСетями", "arguments": [{"kind": "constant", "name": "Пользователь"}]}]},
+          {"id": "no", "label": "Нет", "facts": []},
+          {"id": "skip", "label": "Затрудняюсь ответить", "facts": []}
+        ]
+      },
+      {
+        "id": "q09",
+        "text": "Нравится ли вам продумывать внешний вид интерфейсов, цвета и расположение элементов?",
+        "answers": [
+          {"id": "yes", "label": "Да, нравится визуальное оформление", "facts": [{"predicate": "ИнтересуетсяДизайном", "arguments": [{"kind": "constant", "name": "Пользователь"}]}]},
+          {"id": "no", "label": "Нет", "facts": []},
+          {"id": "skip", "label": "Пока не знаю", "facts": []}
+        ]
+      },
+      {
+        "id": "q10",
+        "text": "Интересно ли вам изучать потребности людей и делать приложения удобнее для пользователей?",
+        "answers": [
+          {"id": "yes", "label": "Да, интересен пользовательский опыт", "facts": [{"predicate": "ИнтересуетсяПользовательскимОпытом", "arguments": [{"kind": "constant", "name": "Пользователь"}]}]},
+          {"id": "no", "label": "Нет", "facts": []},
+          {"id": "skip", "label": "Затрудняюсь ответить", "facts": []}
+        ]
+      }
+    ]
+  }
+}
