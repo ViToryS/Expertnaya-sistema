@@ -64,10 +64,11 @@ class FormulaNodeEditor(QWidget):
     def __init__(
         self, formula=None, facts=None, constants=None, variables=None,
         on_remove=None, on_changed=None, depth=0, role_label=None, parent=None,
-        root_editor=None,
+        root_editor=None, predicates=None,
     ):
         super().__init__(parent)
         self.facts = list(facts or [])
+        self.predicates = dict(predicates or {})
         self.constants = list(dict.fromkeys([DEFAULT_USER_CONSTANT] + list(constants or [])))
         self.variables = list(dict.fromkeys(variables or ["x"]))
         self.root_editor = root_editor or self
@@ -304,7 +305,10 @@ class FormulaNodeEditor(QWidget):
         self.predicate_combo = QComboBox()
         self.predicate_combo.setEditable(True)
         self.predicate_combo.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
-        for predicate in _atom_predicates(self.facts):
+        available_predicates = list(dict.fromkeys(
+            list(self.predicates) + _atom_predicates(self.facts)
+        ))
+        for predicate in available_predicates:
             self.predicate_combo.addItem(predicate)
         self.predicate_combo.setEditText(source.get("predicate", ""))
         self.predicate_combo.currentTextChanged.connect(lambda *_: self._notify_changed())
@@ -400,6 +404,7 @@ class FormulaNodeEditor(QWidget):
             facts=self.facts,
             constants=self.constants,
             variables=self.variables,
+            predicates=self.predicates,
             on_remove=self._remove_child if removable else None,
             on_changed=self.on_changed,
             depth=self.depth + 1,
@@ -459,12 +464,15 @@ class FormulaNodeEditor(QWidget):
 class FormulaBuilderDialog(QDialog):
     """Конструктор формулы с живым цветным предпросмотром и цветовой иерархией узлов."""
 
-    def __init__(self, formula=None, facts=None, constants=None, parent=None):
+    def __init__(
+        self, formula=None, facts=None, constants=None, predicates=None, parent=None
+    ):
         super().__init__(parent)
         self.setWindowTitle("Конструктор логической формулы")
         self.resize(980, 820)
         self.facts = list(facts or [])
         self.constants = list(dict.fromkeys(constants or []))
+        self.predicates = dict(predicates or {})
 
         layout = QVBoxLayout(self)
         layout.setSpacing(10)
@@ -502,6 +510,7 @@ class FormulaBuilderDialog(QDialog):
             formula=formula,
             facts=self.facts,
             constants=self.constants,
+            predicates=self.predicates,
             on_changed=self._schedule_preview,
             depth=0,
         )
