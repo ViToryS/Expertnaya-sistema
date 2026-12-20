@@ -784,7 +784,7 @@ class BackwardProofGraphView(QGraphicsView):
             "check": ("#292436", "#76628f"),
             "rule": ("#29213b", "#8062b3"),
             "fact": ("#1d302b", "#4d9878"),
-            "negative_fact": ("#30202b", "#9b5877"),
+            "negative_fact": ("#302d20", "#a88b4f"),
         }
         for item in nodes:
             key = item["key"]
@@ -866,6 +866,7 @@ class BackwardProofGraphDialog(QDialog):
             ("#6685bd", "Целевая формула"),
             ("#8062b3", "Применяемая формула"),
             ("#4d9878", "Подтверждённый факт"),
+            ("#a88b4f", "Явное отрицательное свидетельство"),
             ("#a65e70", "Неподтверждённая ветвь"),
         ):
             entry = QHBoxLayout()
