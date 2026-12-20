@@ -1268,6 +1268,7 @@ class QuestionnairePage(QWidget):
             QMessageBox.information(self, "Нет базы", "Не удалось загрузить базу знаний.")
             return
         method = self.method_combo.currentData()
+        self.last_method = method
         goal = self.goal_combo.currentData()
         if method == "backward" and goal is None:
             QMessageBox.information(self, "Не выбрана цель", "Добавьте формулу с заключением или выберите цель.")
@@ -1326,9 +1327,9 @@ class QuestionnairePage(QWidget):
             self.details_button.setEnabled(False)
 
     def show_details(self):
-        if self.last_proof_result is not None and self.method_combo.currentData() == "forward":
+        if self.last_proof_result is not None and getattr(self, "last_method", None) == "forward":
             ProofGraphDialog(self.last_initial_facts, self.last_proof_result, self).exec()
-        elif self.last_proof_result is not None and self.method_combo.currentData() == "backward":
+        elif self.last_proof_result is not None and getattr(self, "last_method", None) == "backward":
             BackwardProofGraphDialog(self.last_proof_result, self).exec()
         elif self.last_details:
             DerivationDialog("Ход логического доказательства", self.last_details, self).exec()
