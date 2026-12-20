@@ -12,16 +12,12 @@ from PyQt6.QtWidgets import (
 from expert_system.infrastructure.json_repository import JsonKnowledgeBaseRepository
 from expert_system.inference.forward_chaining import ForwardChainingStrategy
 from expert_system.inference.backward_chaining import BackwardChainingStrategy
-from expert_system.inference.mixed_chaining import MixedChainingStrategy
-from expert_system.inference.resolution import FirstOrderResolution
 from expert_system.inference.formatting import format_formula
 
 
 METHODS = {
     "forward": "Прямой вывод",
     "backward": "Обратный вывод",
-    "mixed": "Смешанный вывод",
-    "resolution": "Метод резолюций",
 }
 
 
@@ -200,8 +196,6 @@ class QuestionnairePage(QWidget):
         hints = {
             "forward": "Прямой вывод: от исходных фактов последовательно применяются правила до насыщения базы.",
             "backward": "Обратный вывод: система проверяет выбранную цель и рекурсивно доказывает её посылки.",
-            "mixed": "Смешанный вывод: сначала строятся прямые следствия, затем для выбранной цели запускается обратное доказательство.",
-            "resolution": "Резолюции: отрицание цели добавляется к базе, формулы преобразуются в КНФ; доказательство достигается получением пустой резольвенты.",
         }
         self.method_hint.setText(hints.get(method, ""))
         self.goal_combo.setEnabled(method != "forward")
@@ -310,28 +304,6 @@ class QuestionnairePage(QWidget):
                 lines += [f"Цель: {result_text(goal)}", f"Результат: {'ДОКАЗАНА' if result.proved else 'НЕ ДОКАЗАНА'}", result.reason]
                 if result.rule_ids:
                     lines += ["", "Использованные правила: " + " → ".join(result.rule_ids)]
-            elif method == "mixed":
-                result = MixedChainingStrategy().prove(self.active_kb, goal)
-                lines += [f"Цель: {result_text(goal)}", f"Результат: {'ДОКАЗАНА' if result.proved else 'НЕ ДОКАЗАНА'}"]
-                fwd = result.forward_result
-                initial = {fact.atom for fact in self.active_kb.facts}
-                derived = sorted((item for item in fwd.derived_facts if item not in initial), key=result_text)
-                lines += [f"Прямой этап: {len(derived)} новых фактов за {fwd.iterations} итераций."]
-                lines += ["Обратный этап: " + result.backward_result.reason]
-                if result.backward_result.rule_ids:
-                    lines += ["Использованные правила: " + " → ".join(result.backward_result.rule_ids)]
-            elif method == "resolution":
-                result = FirstOrderResolution().prove(self.active_kb, goal)
-                lines += [f"Цель: {result_text(goal)}", f"Результат: {'ДОКАЗАНА' if result.proved else 'НЕ ДОКАЗАНА'}", result.reason]
-                lines += [f"Клауз в результате: {len(result.clauses)}", f"Шагов резолюции: {len(result.steps)}"]
-                if result.steps:
-                    lines += ["", "Последние шаги резолюции:"]
-                    for left, right, resolvent in result.steps[-12:]:
-                        def clause_text(clause):
-                            if not clause:
-                                return "□"
-                            return " ∨ ".join(("" if literal.positive else "¬") + result_text(literal.atom) for literal in clause)
-                        lines.append(f"  ({clause_text(left)}) + ({clause_text(right)}) → ({clause_text(resolvent)})")
             self.result.setPlainText("\n".join(lines))
         except Exception as error:
             self.result.setPlainText(f"Ошибка выполнения логического вывода:\n{type(error).__name__}: {error}")
