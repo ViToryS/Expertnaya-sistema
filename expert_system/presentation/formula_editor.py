@@ -434,14 +434,13 @@ class FormulaBuilderDialog(QDialog):
         layout = QVBoxLayout(self)
         layout.setSpacing(10)
 
-        title = QLabel("Соберите формулу из логических элементов")
+        title = QLabel("Конструктор формулы")
         title.setObjectName("DialogTitle")
         layout.addWidget(title)
 
         hint = QLabel(
-            "Каждый блок окрашен по типу: предикаты, связки, кванторы. "
-            "Вложенность видна по отступам и уровню. Скобки ставятся автоматически. "
-            "Справа (внизу) — живой предпросмотр с цветами."
+            "Добавляйте логические элементы и задавайте их аргументы. "
+            "Предпросмотр обновляется автоматически."
         )
         hint.setObjectName("Muted")
         hint.setWordWrap(True)
@@ -484,7 +483,7 @@ class FormulaBuilderDialog(QDialog):
         preview_title.setObjectName("SectionTitle")
         preview_layout.addWidget(preview_title)
 
-        self.preview = QLabel("Заполните формулу — здесь появится цветной вид.")
+        self.preview = QLabel("Формула появится здесь.")
         self.preview.setObjectName("ResultText")
         self.preview.setTextFormat(Qt.TextFormat.RichText)
         self.preview.setWordWrap(True)
