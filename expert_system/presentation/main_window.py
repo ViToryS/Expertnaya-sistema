@@ -592,13 +592,18 @@ class QuestionnairePage(QWidget):
         self.question_label.setText(question.get("text", "Вопрос"))
         self._clear_answers()
         self.group = QButtonGroup(self)
-        for answer in question.get("answers", []):
+        answer_options = question.get("answers", [])
+        self.answers_layout.setSpacing(10)
+        self.answers_widget.setMinimumHeight(
+            len(answer_options) * 68 + max(0, len(answer_options) - 1) * 10
+        )
+        for answer in answer_options:
             radio = QRadioButton(answer.get("label", "Ответ"))
             radio.setProperty("answer_id", answer.get("id"))
             radio.setObjectName("AnswerOption")
-            radio.setMinimumHeight(54)
+            radio.setMinimumHeight(68)
             radio.setSizePolicy(
-                QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum
+                QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
             )
             self.group.addButton(radio)
             self.answers_layout.addWidget(radio)
@@ -854,17 +859,30 @@ class KnowledgeBasePage(QWidget):
             try:
                 data = json.loads(path.read_text(encoding="utf-8"))
                 name = data.get("name", path.stem)
-                item = QListWidgetItem(name)
+                item = QListWidgetItem()
                 item.setData(Qt.ItemDataRole.UserRole, str(path))
                 metrics = QFontMetrics(self.items.font())
-                text_width = max(110, self.items.maximumWidth() - 42)
+                text_width = max(90, self.items.viewport().width() - 24)
                 bounds = metrics.boundingRect(
                     QRect(0, 0, text_width, 1000),
                     int(Qt.TextFlag.TextWordWrap),
                     name,
                 )
-                item.setSizeHint(QSize(text_width, max(54, bounds.height() + 28)))
+                label = QLabel(name)
+                label.setWordWrap(True)
+                label.setAlignment(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft)
+                label.setContentsMargins(10, 8, 10, 8)
+                label.setMinimumWidth(0)
+                label.setSizePolicy(
+                    QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
+                )
+                label.setStyleSheet("background: transparent; border: none;")
+                item.setSizeHint(QSize(
+                    self.items.viewport().width(),
+                    max(54, bounds.height() + 16),
+                ))
                 self.items.addItem(item)
+                self.items.setItemWidget(item, label)
                 if str(path) == selected:
                     self.items.setCurrentItem(item)
             except Exception:
