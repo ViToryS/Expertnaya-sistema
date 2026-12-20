@@ -40,15 +40,39 @@ def collect_constants(knowledge_base):
             visit(formula.formula)
 
     for fact in knowledge_base.facts:
-        for arg in fact.atom.arguments:
-            term(arg)
-    for rule in knowledge_base.rules:
-        for atom in (*rule.premises, rule.conclusion):
-            for arg in atom.arguments:
-                term(arg)
+        visit(fact.atom)
     for formula in knowledge_base.formulas:
         visit(formula)
     return tuple(sorted(constants, key=lambda value: value.name))
+
+
+def _free_variables(formula):
+    def visit(node, bound):
+        found = set()
+        def term(item):
+            if isinstance(item, Variable) and item not in bound:
+                found.add(item)
+            elif isinstance(item, FunctionTerm):
+                for arg in item.arguments:
+                    term(arg)
+        if isinstance(node, Atom):
+            for arg in node.arguments:
+                term(arg)
+        elif isinstance(node, Negation):
+            found.update(visit(node.formula, bound))
+        elif isinstance(node, (Conjunction, Disjunction)):
+            for child in node.formulas:
+                found.update(visit(child, bound))
+        elif isinstance(node, Implication):
+            found.update(visit(node.antecedent, bound))
+            found.update(visit(node.consequent, bound))
+        elif isinstance(node, Biconditional):
+            found.update(visit(node.left, bound))
+            found.update(visit(node.right, bound))
+        elif isinstance(node, QuantifiedFormula):
+            found.update(visit(node.formula, bound | {node.variable}))
+        return found
+    return tuple(sorted(visit(formula, set()), key=lambda value: value.name))
 
 
 def explicit_negative_atoms(knowledge_base, domain=None):
@@ -61,7 +85,7 @@ def explicit_negative_atoms(knowledge_base, domain=None):
             variables = _free_variables(atom)
             assignments = product(domain, repeat=len(variables)) if variables else [()]
             for values in assignments:
-                negative.add(_substitute_atom(atom, dict(zip(variables, values))))
+                negative.add(substitute_formula(atom, dict(zip(variables, values))))
         elif isinstance(formula, QuantifiedFormula):
             if formula.quantifier == Quantifier.UNIVERSAL:
                 for value in domain:
@@ -75,45 +99,8 @@ def explicit_negative_atoms(knowledge_base, domain=None):
     return negative
 
 
-def _free_variables(formula):
-    found = set()
-
-    def term(item):
-        if isinstance(item, Variable):
-            found.add(item)
-        elif isinstance(item, FunctionTerm):
-            for arg in item.arguments:
-                term(arg)
-
-    def visit(node):
-        if isinstance(node, Atom):
-            for arg in node.arguments:
-                term(arg)
-        elif isinstance(node, Negation):
-            visit(node.formula)
-        elif isinstance(node, (Conjunction, Disjunction)):
-            for child in node.formulas:
-                visit(child)
-        elif isinstance(node, Implication):
-            visit(node.antecedent)
-            visit(node.consequent)
-        elif isinstance(node, Biconditional):
-            visit(node.left)
-            visit(node.right)
-        elif isinstance(node, QuantifiedFormula):
-            visit(node.formula)
-            found.discard(node.variable)
-
-    visit(formula)
-    return tuple(sorted(found, key=lambda value: value.name))
-
-
-def _substitute_atom(atom, substitution):
-    return substitute_formula(atom, substitution)
-
-
 def evaluate_formula(formula, positive_facts, negative_facts, domain):
-    """Three-valued logic: True, False, or None (unknown)."""
+    """Three-valued evaluation: True, False, or None (unknown)."""
     if isinstance(formula, Atom):
         if formula in positive_facts:
             return True
@@ -146,8 +133,7 @@ def evaluate_formula(formula, positive_facts, negative_facts, domain):
             Conjunction((
                 Implication(formula.left, formula.right),
                 Implication(formula.right, formula.left),
-            )),
-            positive_facts, negative_facts, domain,
+            )), positive_facts, negative_facts, domain,
         )
     if isinstance(formula, QuantifiedFormula):
         values = [
@@ -171,29 +157,12 @@ def _consequent_atoms(formula):
     if isinstance(formula, Atom):
         return (formula,)
     if isinstance(formula, Conjunction):
-        result = []
-        for child in formula.formulas:
-            result.extend(_consequent_atoms(child))
-        return tuple(result)
-    # From A -> (B or C) neither B nor C follows independently.
+        return tuple(atom for child in formula.formulas for atom in _consequent_atoms(child))
     return ()
 
 
-def _ground_implication(formula, domain, positive, negative):
-    additions = set()
-    variables = _free_variables(formula)
-    assignments = product(domain, repeat=len(variables)) if variables else [()]
-    for values in assignments:
-        substitution = dict(zip(variables, values))
-        grounded = substitute_formula(formula, substitution)
-        if not isinstance(grounded, Implication):
-            continue
-        if evaluate_formula(grounded.antecedent, positive, negative, domain) is True:
-            additions.update(_consequent_atoms(grounded.consequent))
-    return additions
-
-
 def formula_conclusions(knowledge_base, positive, negative, domain):
+    """Apply universal instantiation and modus ponens to formula axioms."""
     additions = set()
 
     def inspect(formula):
@@ -203,7 +172,12 @@ def formula_conclusions(knowledge_base, positive, negative, domain):
                     inspect(substitute_formula(formula.formula, {formula.variable: value}))
             return
         if isinstance(formula, Implication):
-            additions.update(_ground_implication(formula, domain, positive, negative))
+            variables = _free_variables(formula)
+            assignments = product(domain, repeat=len(variables)) if variables else [()]
+            for values in assignments:
+                grounded = substitute_formula(formula, dict(zip(variables, values)))
+                if evaluate_formula(grounded.antecedent, positive, negative, domain) is True:
+                    additions.update(_consequent_atoms(grounded.consequent))
         elif isinstance(formula, Conjunction):
             for child in formula.formulas:
                 inspect(child)
