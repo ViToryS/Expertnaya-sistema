@@ -1,6 +1,14 @@
 from dataclasses import dataclass
-from expert_system.inference.unification import unify_atoms, substitute_atom
+
+from expert_system.inference.unification import unify_atoms, substitute_atom, substitute_formula
 from expert_system.domain.terms import Variable, FunctionTerm
+from expert_system.domain.formulas import (
+    Atom, Negation, Conjunction, Disjunction, Implication, Biconditional,
+    QuantifiedFormula,
+)
+from expert_system.inference.formula_engine import (
+    collect_constants, explicit_negative_atoms, evaluate_formula,
+)
 
 
 @dataclass(frozen=True)
@@ -20,12 +28,54 @@ class BackwardChainingStrategy:
 
     def prove(self, knowledge_base, goal):
         self._branches = 0
-        proof = self._prove_goal(knowledge_base, goal, {}, (), 0, set())
-        if proof is None:
-            reason = "Доказательство не найдено в пределах заданных ограничений."
-            return BackwardProof(False, goal, (), (), reason)
-        rule_ids, substitutions = proof
-        return BackwardProof(True, goal, rule_ids, substitutions, "Цель доказана обратным выводом.")
+        if isinstance(goal, Atom):
+            proof = self._prove_goal(knowledge_base, goal, {}, (), 0, set())
+            if proof is None:
+                return BackwardProof(
+                    False, goal, (), (),
+                    "Доказательство не найдено в пределах заданных ограничений.",
+                )
+            rule_ids, substitutions = proof
+            return BackwardProof(
+                True, goal, rule_ids, substitutions,
+                "Цель доказана обратным выводом.",
+            )
+
+        positive = {fact.atom for fact in knowledge_base.facts}
+        negative = explicit_negative_atoms(knowledge_base)
+        rule_ids = []
+        for atom in self._atoms(goal):
+            proof = self._prove_goal(knowledge_base, atom, {}, (), 0, set())
+            if proof is not None:
+                rule_ids.extend(proof[0])
+                positive.add(atom)
+        domain = collect_constants(knowledge_base)
+        value = evaluate_formula(goal, positive, negative, domain)
+        if value is True:
+            return BackwardProof(
+                True, goal, tuple(dict.fromkeys(rule_ids)), (),
+                "Составная цель доказана обратной проверкой её атомарных подцелей.",
+            )
+        if value is False:
+            reason = "Составная цель опровергнута явными отрицательными фактами."
+        else:
+            reason = "Цель не доказана: для её оценки не хватает фактов."
+        return BackwardProof(False, goal, tuple(dict.fromkeys(rule_ids)), (), reason)
+
+    def _atoms(self, formula):
+        if isinstance(formula, Atom):
+            return (formula,)
+        if isinstance(formula, Negation):
+            return self._atoms(formula.formula)
+        if isinstance(formula, (Conjunction, Disjunction)):
+            return tuple(atom for child in formula.formulas for atom in self._atoms(child))
+        if isinstance(formula, Implication):
+            return self._atoms(formula.antecedent) + self._atoms(formula.consequent)
+        if isinstance(formula, Biconditional):
+            return self._atoms(formula.left) + self._atoms(formula.right)
+        if isinstance(formula, QuantifiedFormula):
+            return self._atoms(formula.formula)
+        return ()
 
     def _prove_goal(self, kb, goal, substitution, used_rules, depth, ancestors):
         if depth > self.max_depth or self._branches >= self.max_branches:
@@ -34,10 +84,12 @@ class BackwardChainingStrategy:
         current_goal = substitute_atom(goal, substitution)
         if current_goal in ancestors:
             return None
+
         for fact in kb.facts:
             match = unify_atoms(current_goal, fact.atom, substitution)
             if match is not None:
                 return used_rules, (match,)
+
         for rule in kb.rules:
             fresh_rule = self._fresh_rule(rule, depth, self._branches)
             match = unify_atoms(current_goal, fresh_rule.conclusion, substitution)
@@ -48,7 +100,10 @@ class BackwardChainingStrategy:
             collected_substitutions = ()
             success = True
             for premise in fresh_rule.premises:
-                result = self._prove_goal(kb, premise, current_substitution, collected_rules, depth + 1, ancestors | {current_goal})
+                result = self._prove_goal(
+                    kb, premise, current_substitution, collected_rules,
+                    depth + 1, ancestors | {current_goal},
+                )
                 if result is None:
                     success = False
                     break
@@ -63,6 +118,7 @@ class BackwardChainingStrategy:
     def _fresh_rule(self, rule, depth, branch):
         from expert_system.domain.knowledge_base import InferenceRule
         mapping = {}
+
         def fresh(atom):
             def term(value):
                 if isinstance(value, Variable):
@@ -71,6 +127,11 @@ class BackwardChainingStrategy:
                 if isinstance(value, FunctionTerm):
                     return FunctionTerm(value.name, tuple(term(item) for item in value.arguments))
                 return value
-            from expert_system.domain.formulas import Atom
             return Atom(atom.predicate, tuple(term(item) for item in atom.arguments))
-        return InferenceRule(rule.rule_id, tuple(fresh(item) for item in rule.premises), fresh(rule.conclusion), rule.description)
+
+        return InferenceRule(
+            rule.rule_id,
+            tuple(fresh(item) for item in rule.premises),
+            fresh(rule.conclusion),
+            rule.description,
+        )
