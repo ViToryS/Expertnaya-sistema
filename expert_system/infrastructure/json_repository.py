@@ -1,11 +1,17 @@
 import json
 from pathlib import Path
-from expert_system.domain.formulas import Atom, Negation, Conjunction, Disjunction, Implication, Biconditional, Quantifier, QuantifiedFormula
-from expert_system.domain.knowledge_base import Fact, InferenceRule, KnowledgeBase
+
+from expert_system.domain.formulas import (
+    Atom, Negation, Conjunction, Disjunction, Implication, Biconditional,
+    Quantifier, QuantifiedFormula,
+)
+from expert_system.domain.knowledge_base import Fact, KnowledgeBase
 from expert_system.domain.terms import Constant, FunctionTerm, Variable
 
 
 class JsonKnowledgeBaseRepository:
+    """JSON persistence. Legacy productions are migrated to FOL formulas on load."""
+
     def load(self, path):
         data = json.loads(Path(path).read_text(encoding="utf-8"))
         return self.load_data(data)
@@ -14,25 +20,87 @@ class JsonKnowledgeBaseRepository:
         return self.load_data(data)
 
     def load_data(self, data):
-        if data.get("schema_version") not in (1, 2) or not data.get("name"):
+        if data.get("schema_version") not in (1, 2, 3) or not data.get("name"):
             raise ValueError("Неверная версия формата или отсутствует название базы.")
-        facts = {Fact(self.atom_from_dict(item["atom"]), item.get("source", "user")) for item in data.get("facts", [])}
-        rules = [InferenceRule(item["id"], tuple(self.atom_from_dict(atom) for atom in item["premises"]), self.atom_from_dict(item["conclusion"]), item.get("description", "")) for item in data.get("rules", [])]
-        formulas = []
-        for item in data.get("formulas", data.get("axioms", [])):
-            formulas.append(self.formula_from_dict(item.get("formula", item)))
-        return KnowledgeBase(data["name"], facts, rules, data.get("description", ""), formulas)
+
+        facts = {
+            Fact(self.atom_from_dict(item["atom"]), item.get("source", "user"))
+            for item in data.get("facts", [])
+        }
+        formulas = [
+            self.formula_from_dict(item.get("formula", item))
+            for item in data.get("formulas", data.get("axioms", []))
+        ]
+
+        # Backward compatibility only: old production records are translated once
+        # into universally quantified implications. They are never kept as rules.
+        for index, item in enumerate(data.get("rules", []), start=1):
+            premises = tuple(self.atom_from_dict(atom) for atom in item.get("premises", []))
+            if not premises:
+                raise ValueError(f"Старая запись rules[{index - 1}] не содержит посылок.")
+            conclusion = self.atom_from_dict(item["conclusion"])
+            antecedent = premises[0] if len(premises) == 1 else Conjunction(premises)
+            implication = Implication(antecedent, conclusion)
+            variables = self._variables_in(implication)
+            if variables:
+                for variable in reversed(variables):
+                    implication = QuantifiedFormula(Quantifier.UNIVERSAL, variable, implication)
+            formulas.append(implication)
+
+        return KnowledgeBase(
+            name=data["name"],
+            facts=facts,
+            description=data.get("description", ""),
+            formulas=formulas,
+        )
 
     def save(self, knowledge_base, path):
         data = {
-            "schema_version": 2,
+            "schema_version": 3,
             "name": knowledge_base.name,
             "description": knowledge_base.description,
-            "facts": [{"atom": self.atom_to_dict(item.atom), "source": item.source} for item in sorted(knowledge_base.facts, key=repr)],
-            "rules": [{"id": item.rule_id, "premises": [self.atom_to_dict(atom) for atom in item.premises], "conclusion": self.atom_to_dict(item.conclusion), "description": item.description} for item in knowledge_base.rules],
-            "formulas": [{"formula": self.formula_to_dict(item)} for item in knowledge_base.formulas]
+            "facts": [
+                {"atom": self.atom_to_dict(item.atom), "source": item.source}
+                for item in sorted(knowledge_base.facts, key=repr)
+            ],
+            "formulas": [
+                {"formula": self.formula_to_dict(item)}
+                for item in knowledge_base.formulas
+            ],
         }
         Path(path).write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    def _variables_in(self, formula):
+        found = set()
+
+        def term(value):
+            if isinstance(value, Variable):
+                found.add(value)
+            elif isinstance(value, FunctionTerm):
+                for child in value.arguments:
+                    term(child)
+
+        def visit(node):
+            if isinstance(node, Atom):
+                for arg in node.arguments:
+                    term(arg)
+            elif isinstance(node, Negation):
+                visit(node.formula)
+            elif isinstance(node, (Conjunction, Disjunction)):
+                for child in node.formulas:
+                    visit(child)
+            elif isinstance(node, Implication):
+                visit(node.antecedent)
+                visit(node.consequent)
+            elif isinstance(node, Biconditional):
+                visit(node.left)
+                visit(node.right)
+            elif isinstance(node, QuantifiedFormula):
+                visit(node.formula)
+                found.discard(node.variable)
+
+        visit(formula)
+        return tuple(sorted(found, key=lambda value: value.name))
 
     def atom_from_dict(self, data):
         return Atom(data["predicate"], tuple(self.term_from_dict(item) for item in data.get("arguments", [])))
@@ -95,4 +163,4 @@ class JsonKnowledgeBaseRepository:
             return {"kind": "iff", "left": self.formula_to_dict(formula.left), "right": self.formula_to_dict(formula.right)}
         if isinstance(formula, QuantifiedFormula):
             return {"kind": formula.quantifier.value, "variable": self.term_to_dict(formula.variable), "formula": self.formula_to_dict(formula.formula)}
-        raise TypeError(f"Неизвестный тип формулы: {type(formula).__name__}")
+        raise TypeError(f"Неизвестная формула: {type(formula).__name__}")
