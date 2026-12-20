@@ -559,3 +559,11 @@ QLabel#FormulaDisplay {
 QLabel#ResultText {
     color: #eee8f8;
 }
+
+
+/* Interactive logical proof graph */
+QGraphicsView#ProofGraphView {
+    background: #100e16;
+    border: 1px solid #30283e;
+    border-radius: 14px;
+}

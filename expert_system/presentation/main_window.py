@@ -1,15 +1,17 @@
 import json
+from html import escape
 from pathlib import Path
 
-from PyQt6.QtCore import Qt, QSize, QRect, pyqtSignal
-from PyQt6.QtGui import QColor, QGuiApplication, QFontMetrics
+from PyQt6.QtCore import Qt, QSize, QRect, QRectF, QPointF, pyqtSignal
+from PyQt6.QtGui import (QColor, QGuiApplication, QFontMetrics, QPainter, QPainterPath, QPen, QBrush, QPolygonF)
 from PyQt6.QtWidgets import (
     QMainWindow, QWidget, QHBoxLayout, QVBoxLayout, QFrame, QLabel, QPushButton,
     QStackedWidget, QComboBox, QMessageBox, QFileDialog, QPlainTextEdit,
     QDialog, QDialogButtonBox, QSplitter, QListWidget, QListWidgetItem,
     QFormLayout, QInputDialog, QTabWidget, QProgressBar, QRadioButton,
     QButtonGroup, QLineEdit, QGroupBox, QLayout, QSizePolicy,
-    QGraphicsDropShadowEffect, QStyledItemDelegate, QStyleOptionViewItem
+    QGraphicsDropShadowEffect, QStyledItemDelegate, QStyleOptionViewItem,
+    QGraphicsView, QGraphicsScene, QGraphicsTextItem
 )
 
 from expert_system.infrastructure.json_repository import JsonKnowledgeBaseRepository
@@ -417,6 +419,250 @@ class QuestionDialog(QDialog):
         return value
 
 
+
+class ProofGraphView(QGraphicsView):
+    """Scrollable, zoomable directed graph of a forward proof."""
+    NODE_WIDTH = 292
+    COLUMN_GAP = 92
+    ROW_GAP = 34
+
+    def __init__(self, initial_facts, result, parent=None):
+        super().__init__(parent)
+        self.setObjectName("ProofGraphView")
+        self.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.TextAntialiasing)
+        self.setBackgroundBrush(QColor("#100e16"))
+        self.setDragMode(QGraphicsView.DragMode.ScrollHandDrag)
+        self.setTransformationAnchor(QGraphicsView.ViewportAnchor.AnchorUnderMouse)
+        self.setResizeAnchor(QGraphicsView.ViewportAnchor.AnchorViewCenter)
+        self.setFrameShape(QFrame.Shape.NoFrame)
+        self.graph_scene = QGraphicsScene(self)
+        self.setScene(self.graph_scene)
+        self._build_graph(tuple(initial_facts), result)
+
+    def _build_graph(self, initial_facts, result):
+        nodes = {}
+        edges = []
+        sequence = 0
+
+        def add_node(key, kind, title, detail, rank):
+            nonlocal sequence
+            if key in nodes:
+                return
+            nodes[key] = {"kind": kind, "title": title, "detail": detail,
+                          "rank": rank, "sequence": sequence}
+            sequence += 1
+
+        initial_set = set(initial_facts)
+        consumed_facts = {
+            evidence.atom
+            for step in result.steps
+            for evidence in step.premises
+            if not evidence.negative
+        }
+
+        for step_index, step in enumerate(result.steps, 1):
+            premise_keys = []
+            premise_ranks = []
+            for evidence in step.premises:
+                if evidence.negative:
+                    key = ("negative", evidence.atom, evidence.source_formula_index)
+                    detail = "НЕ " + format_formula(evidence.atom)
+                    if evidence.source_formula_index is not None:
+                        detail += "\nОтрицательное свидетельство из формулы № " + str(evidence.source_formula_index)
+                    add_node(key, "negative", "ОТРИЦАТЕЛЬНОЕ СВИДЕТЕЛЬСТВО", detail, 0)
+                else:
+                    key = ("fact", evidence.atom)
+                    source_title = (
+                        "ИСХОДНЫЙ ФАКТ" if evidence.atom in initial_set
+                        else "ПРОМЕЖУТОЧНОЕ СЛЕДСТВИЕ"
+                    )
+                    add_node(key, "source", source_title, format_formula(evidence.atom), 0)
+                premise_keys.append(key)
+                premise_ranks.append(nodes[key]["rank"])
+
+            base_rank = max(premise_ranks, default=0)
+            rule_key = ("rule", step_index)
+            formula_text = format_formula(step.grounded_formula or step.formula)
+            if step.substitutions:
+                substitution_text = ", ".join(
+                    name + " = " + value for name, value in step.substitutions
+                )
+                formula_text += "\nПодстановка: " + substitution_text
+            add_node(rule_key, "rule", "ПРИМЕНЕНИЕ ФОРМУЛЫ № " + str(step.formula_index),
+                     formula_text, base_rank + 1)
+            for key in premise_keys:
+                edges.append((key, rule_key, nodes[key]["kind"] == "negative"))
+
+            conclusion_key = ("fact", step.conclusion)
+            conclusion_title = (
+                "ИТОГОВОЕ ЗАКЛЮЧЕНИЕ · ШАГ " + str(step_index)
+                if step.conclusion not in consumed_facts
+                else "ПОЛУЧЕНО · ШАГ " + str(step_index)
+            )
+            add_node(conclusion_key, "derived", conclusion_title,
+                     format_formula(step.conclusion), base_rank + 2)
+            edges.append((rule_key, conclusion_key, False))
+
+        by_rank = {}
+        for key, node in nodes.items():
+            by_rank.setdefault(node["rank"], []).append((key, node))
+        positions = {}
+        dimensions = {}
+        for rank, items in by_rank.items():
+            items.sort(key=lambda pair: pair[1]["sequence"])
+            y = 34
+            for key, node in items:
+                detail = escape(node["detail"]).replace("\n", "<br>")
+                html = (
+                    '<div style="font-family:Segoe UI; line-height:1.35;">'
+                    '<div style="font-size:10px; font-weight:700; letter-spacing:1px; color:#b9a8e0;">'
+                    + escape(node["title"]) + '</div>'
+                    '<div style="margin-top:8px; font-size:13px; color:#f0ecf7;">'
+                    + detail + '</div></div>'
+                )
+                text_item = QGraphicsTextItem()
+                text_item.setHtml(html)
+                text_item.setTextWidth(self.NODE_WIDTH - 28)
+                height = max(104, text_item.boundingRect().height() + 25)
+                x = rank * (self.NODE_WIDTH + self.COLUMN_GAP)
+                positions[key] = (x, y)
+                dimensions[key] = (self.NODE_WIDTH, height)
+                node["html"] = html
+                y += height + self.ROW_GAP
+
+        for source_key, target_key, negative_edge in edges:
+            sx, sy = positions[source_key]
+            sw, sh = dimensions[source_key]
+            tx, ty = positions[target_key]
+            th = dimensions[target_key][1]
+            start = QPointF(sx + sw, sy + sh / 2)
+            end = QPointF(tx, ty + th / 2)
+            path = QPainterPath(start)
+            bend = max(42, (end.x() - start.x()) * 0.46)
+            path.cubicTo(QPointF(start.x() + bend, start.y()),
+                         QPointF(end.x() - bend, end.y()), end)
+            color = QColor("#bd8cf5" if negative_edge else "#74618f")
+            pen = QPen(color, 2.0 if negative_edge else 1.7)
+            if negative_edge:
+                pen.setStyle(Qt.PenStyle.DashLine)
+            self.graph_scene.addPath(path, pen)
+            arrow = QPolygonF([end, QPointF(end.x() - 11, end.y() - 6),
+                               QPointF(end.x() - 11, end.y() + 6)])
+            self.graph_scene.addPolygon(arrow, QPen(color), QBrush(color))
+
+        palette = {
+            "source": ("#211d2d", "#51436d"),
+            "negative": ("#30202b", "#9b5877"),
+            "rule": ("#29213b", "#8062b3"),
+            "derived": ("#1d302b", "#4d9878"),
+        }
+        for key, node in nodes.items():
+            x, y = positions[key]
+            width, height = dimensions[key]
+            background, border = palette[node["kind"]]
+            card_path = QPainterPath()
+            card_path.addRoundedRect(QRectF(x, y, width, height), 13, 13)
+            card = self.graph_scene.addPath(
+                card_path, QPen(QColor(border), 1.5), QBrush(QColor(background)))
+            card.setZValue(1)
+            text_item = QGraphicsTextItem(card)
+            text_item.setHtml(node["html"])
+            text_item.setTextWidth(width - 28)
+            text_item.setPos(14, 11)
+            text_item.setZValue(2)
+
+        if not nodes:
+            self.graph_scene.addText("В базе пока нет исходных фактов и шагов вывода.")
+        self.graph_scene.setSceneRect(
+            self.graph_scene.itemsBoundingRect().adjusted(-48, -48, 48, 48))
+
+    def fit_graph(self):
+        self.fitInView(self.graph_scene.sceneRect(), Qt.AspectRatioMode.KeepAspectRatio)
+
+    def zoom_in(self):
+        self.scale(1.18, 1.18)
+
+    def zoom_out(self):
+        self.scale(1 / 1.18, 1 / 1.18)
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self.fit_graph()
+
+
+class ProofGraphDialog(QDialog):
+    def __init__(self, initial_facts, result, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Граф логического доказательства")
+        self.resize(1180, 780)
+        self.setMinimumSize(820, 560)
+        root = QVBoxLayout(self)
+        root.setContentsMargins(24, 22, 24, 18)
+        root.setSpacing(14)
+
+        heading_row = QHBoxLayout()
+        heading = QVBoxLayout()
+        title = QLabel("Как получено заключение")
+        title.setObjectName("DialogTitle")
+        subtitle = QLabel(
+            str(len(initial_facts)) + " исходных фактов  ·  "
+            + str(len(result.steps)) + " шагов вывода  ·  "
+            + str(len(result.derived_facts - set(initial_facts))) + " новых следствий"
+        )
+        subtitle.setObjectName("Muted")
+        heading.addWidget(title)
+        heading.addWidget(subtitle)
+        heading_row.addLayout(heading, 1)
+
+        zoom_out = QPushButton("−")
+        zoom_out.setObjectName("Secondary")
+        zoom_out.setFixedWidth(38)
+        zoom_in = QPushButton("+")
+        zoom_in.setObjectName("Secondary")
+        zoom_in.setFixedWidth(38)
+        fit = QPushButton("Вписать граф")
+        fit.setObjectName("Secondary")
+        heading_row.addWidget(zoom_out)
+        heading_row.addWidget(zoom_in)
+        heading_row.addWidget(fit)
+        root.addLayout(heading_row)
+
+        legend = QHBoxLayout()
+        legend.setSpacing(18)
+        for color, label in (
+            ("#51436d", "Исходный факт"),
+            ("#8062b3", "Применённая формула"),
+            ("#4d9878", "Полученное следствие"),
+            ("#9b5877", "Отрицательное свидетельство"),
+        ):
+            entry = QHBoxLayout()
+            dot = QLabel("●")
+            dot.setStyleSheet("color:" + color + "; font-size:15px;")
+            text_label = QLabel(label)
+            text_label.setObjectName("Muted")
+            entry.addWidget(dot)
+            entry.addWidget(text_label)
+            legend.addLayout(entry)
+        legend.addStretch()
+        root.addLayout(legend)
+
+        self.graph = ProofGraphView(initial_facts, result, self)
+        root.addWidget(self.graph, 1)
+        zoom_in.clicked.connect(self.graph.zoom_in)
+        zoom_out.clicked.connect(self.graph.zoom_out)
+        fit.clicked.connect(self.graph.fit_graph)
+
+        footer = QHBoxLayout()
+        hint = QLabel("Перетаскивайте поле мышью, чтобы перемещаться по графу.")
+        hint.setObjectName("Muted")
+        footer.addWidget(hint, 1)
+        close = QPushButton("Закрыть")
+        close.setObjectName("Primary")
+        close.clicked.connect(self.accept)
+        footer.addWidget(close)
+        root.addLayout(footer)
+
+
 class DerivationDialog(QDialog):
     def __init__(self, title, lines, parent=None):
         super().__init__(parent)
@@ -447,6 +693,8 @@ class QuestionnairePage(QWidget):
         self.active_data = None
         self.group = None
         self.last_details = []
+        self.last_proof_result = None
+        self.last_initial_facts = ()
 
         page_layout = QVBoxLayout(self)
         page_layout.setContentsMargins(0, 0, 0, 0)
@@ -593,6 +841,8 @@ class QuestionnairePage(QWidget):
         self.index = 0
         self.group = None
         self.last_details = []
+        self.last_proof_result = None
+        self.last_initial_facts = ()
         self.active_kb = None
         self.active_data = None
         self._clear_answers()
@@ -793,9 +1043,13 @@ class QuestionnairePage(QWidget):
         try:
             self.derived_list.clear()
             self.last_details = []
+            self.last_proof_result = None
+            self.last_initial_facts = ()
             if method == "forward":
                 result = ForwardChainingStrategy().infer(self.active_kb)
                 initial = {fact.atom for fact in self.active_kb.facts}
+                self.last_proof_result = result
+                self.last_initial_facts = tuple(initial)
                 derived = sorted(result.derived_facts - initial, key=format_formula)
                 self.result_label.setText(
                     f"Получено новых следствий: {len(derived)}. "
@@ -839,7 +1093,9 @@ class QuestionnairePage(QWidget):
             self.details_button.setEnabled(False)
 
     def show_details(self):
-        if self.last_details:
+        if self.method_combo.currentData() == "forward" and self.last_proof_result is not None:
+            ProofGraphDialog(self.last_initial_facts, self.last_proof_result, self).exec()
+        elif self.last_details:
             DerivationDialog("Ход логического доказательства", self.last_details, self).exec()
 
 

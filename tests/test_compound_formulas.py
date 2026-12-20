@@ -97,3 +97,53 @@ def test_biconditional_can_produce_consequences_in_both_directions():
         )],
     )
     assert Atom("B", (a,)) in ForwardChainingStrategy().infer(kb).derived_facts
+
+
+
+def test_forward_trace_records_exact_premises_and_chained_derivations():
+    person = Constant("person")
+    a = Atom("A", (person,))
+    b = Atom("B", (person,))
+    c = Atom("C", (person,))
+    x = Variable("x")
+    kb = KnowledgeBase(
+        "proof trace",
+        {Fact(a)},
+        formulas=[
+            QuantifiedFormula(
+                Quantifier.UNIVERSAL, x,
+                Implication(Atom("A", (x,)), Atom("B", (x,))),
+            ),
+            QuantifiedFormula(
+                Quantifier.UNIVERSAL, x,
+                Implication(Atom("B", (x,)), Atom("C", (x,))),
+            ),
+        ],
+    )
+
+    result = ForwardChainingStrategy().infer(kb)
+
+    assert [step.conclusion for step in result.steps] == [b, c]
+    assert result.steps[0].formula_index == 1
+    assert result.steps[0].premises[0].atom == a
+    assert result.steps[0].premises[0].negative is False
+    assert result.steps[0].iteration == 1
+    assert result.steps[1].formula_index == 2
+    assert result.steps[1].premises[0].atom == b
+    assert result.steps[1].iteration == 2
+    assert result.steps[1].grounded_formula.antecedent == b
+
+
+def test_forward_trace_keeps_all_conjunctive_premises_and_negative_evidence():
+    kb, suitable, dislikes = make_formula_kb()
+    result = ForwardChainingStrategy().infer(kb)
+
+    step = next(item for item in result.steps if item.conclusion == suitable)
+    assert {item.atom for item in step.premises} == {
+        Atom("Programmer", (Constant("person"),)),
+        Atom("LikesMath", (Constant("person"),)),
+        dislikes,
+    }
+    negative = next(item for item in step.premises if item.negative)
+    assert negative.atom == dislikes
+    assert negative.source_formula_index == 2
