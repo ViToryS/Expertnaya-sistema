@@ -67,6 +67,146 @@ class JsonEditorDialog(QDialog):
             QMessageBox.warning(self, "Не удалось сохранить", str(error))
 
 
+class FactDialog(QDialog):
+    """Visual editor for ground atomic facts; constants are selected from the knowledge base."""
+
+    def __init__(self, constants=None, atom=None, add_constant_callback=None, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Факт")
+        self.resize(620, 420)
+        self.constants = list(dict.fromkeys(constants or []))
+        self.add_constant_callback = add_constant_callback
+        self.argument_rows = []
+
+        layout = QVBoxLayout(self)
+        heading = QLabel("Атомарный факт")
+        heading.setObjectName("DialogTitle")
+        layout.addWidget(heading)
+        help_text = QLabel(
+            "Предикат обозначает свойство или отношение, например «Возраст». "
+            "Аргументы — константы из раздела «Константы». Например, Возраст(A)."
+        )
+        help_text.setObjectName("Muted")
+        help_text.setWordWrap(True)
+        layout.addWidget(help_text)
+
+        form = QFormLayout()
+        self.predicate_edit = QLineEdit()
+        self.predicate_edit.setPlaceholderText("Например, Возраст")
+        form.addRow("Имя предиката", self.predicate_edit)
+        layout.addLayout(form)
+
+        self.arguments_widget = QWidget()
+        self.arguments_layout = QVBoxLayout(self.arguments_widget)
+        self.arguments_layout.setContentsMargins(0, 0, 0, 0)
+        self.arguments_layout.setSpacing(8)
+        layout.addWidget(QLabel("Аргументы (константы)"))
+        layout.addWidget(self.arguments_widget)
+
+        add_argument_button = QPushButton("＋ Добавить аргумент")
+        add_argument_button.setObjectName("Secondary")
+        add_argument_button.clicked.connect(self.add_argument_row)
+        layout.addWidget(add_argument_button, alignment=Qt.AlignmentFlag.AlignLeft)
+
+        if atom:
+            self.predicate_edit.setText(atom.get("predicate", ""))
+            for argument in atom.get("arguments", []):
+                name = argument.get("name", "") if argument.get("kind") == "constant" else ""
+                if name and name not in self.constants:
+                    self.constants.append(name)
+                self.add_argument_row(name)
+        else:
+            self.add_argument_row()
+
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel
+        )
+        buttons.accepted.connect(self._validate_and_accept)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+
+    def add_argument_row(self, selected=""):
+        row = QWidget()
+        row_layout = QHBoxLayout(row)
+        row_layout.setContentsMargins(0, 0, 0, 0)
+        combo = QComboBox()
+        combo.setMinimumWidth(260)
+        combo.addItem("Выберите константу", "")
+        for name in self.constants:
+            combo.addItem(name, name)
+        index = combo.findData(selected)
+        if index >= 0:
+            combo.setCurrentIndex(index)
+
+        add_button = QPushButton("+")
+        add_button.setObjectName("Secondary")
+        add_button.setToolTip("Добавить новую константу")
+        add_button.setFixedWidth(42)
+        add_button.clicked.connect(lambda: self._add_constant(combo))
+
+        remove_button = QPushButton("−")
+        remove_button.setObjectName("Danger")
+        remove_button.setFixedWidth(42)
+        remove_button.setToolTip("Удалить аргумент")
+        remove_button.clicked.connect(lambda: self._remove_argument_row(row))
+
+        row_layout.addWidget(combo, 1)
+        row_layout.addWidget(add_button)
+        row_layout.addWidget(remove_button)
+        self.arguments_layout.addWidget(row)
+        self.argument_rows.append((row, combo))
+
+    def _add_constant(self, target_combo):
+        if not self.add_constant_callback:
+            return
+        name = self.add_constant_callback()
+        if not name:
+            return
+        if name not in self.constants:
+            self.constants.append(name)
+        for _, combo in self.argument_rows:
+            current = combo.currentData()
+            combo.blockSignals(True)
+            combo.clear()
+            combo.addItem("Выберите константу", "")
+            for value in self.constants:
+                combo.addItem(value, value)
+            combo.setCurrentIndex(max(0, combo.findData(current)))
+            combo.blockSignals(False)
+        target_combo.setCurrentIndex(target_combo.findData(name))
+
+    def _remove_argument_row(self, row):
+        for index, (widget, _) in enumerate(self.argument_rows):
+            if widget is row:
+                self.argument_rows.pop(index)
+                self.arguments_layout.removeWidget(widget)
+                widget.deleteLater()
+                break
+
+    def _validate_and_accept(self):
+        if not self.predicate_edit.text().strip():
+            QMessageBox.warning(self, "Не указан предикат", "Введите имя предиката.")
+            return
+        if any(not combo.currentData() for _, combo in self.argument_rows):
+            QMessageBox.warning(
+                self, "Не выбрана константа",
+                "Выберите константу для каждого аргумента или удалите лишнюю строку."
+            )
+            return
+        self.accept()
+
+    def atom_data(self):
+        atom = {
+            "predicate": self.predicate_edit.text().strip(),
+            "arguments": [
+                {"kind": "constant", "name": combo.currentData()}
+                for _, combo in self.argument_rows if combo.currentData()
+            ],
+        }
+        REPOSITORY.atom_from_dict(atom)
+        return atom
+
+
 class FormulaDialog(QDialog):
     def __init__(self, formula=None, parent=None):
         super().__init__(parent)
@@ -540,9 +680,11 @@ class KnowledgeBasePage(QWidget):
         self.fact_list = QListWidget()
         self.formula_list = QListWidget()
         self.question_list = QListWidget()
+        self.constant_list = QListWidget()
         self.tabs.addTab(self._list_panel(self.fact_list, self.add_fact, self.edit_fact, self.delete_fact), "Факты")
         self.tabs.addTab(self._list_panel(self.formula_list, self.add_formula, self.edit_formula, self.delete_formula), "Формулы")
         self.tabs.addTab(self._list_panel(self.question_list, self.add_question, self.edit_question, self.delete_question), "Анкета")
+        self.tabs.addTab(self._list_panel(self.constant_list, self.add_constant, self.edit_constant, self.delete_constant), "Константы")
         right_layout.addWidget(self.tabs, 1)
         bottom = QHBoxLayout()
         self.json_button = QPushButton("Открыть JSON")
@@ -625,6 +767,7 @@ class KnowledgeBasePage(QWidget):
         self.fact_list.clear()
         self.formula_list.clear()
         self.question_list.clear()
+        self.constant_list.clear()
         if not self.data:
             self.db_title.setText("Базы знаний не найдены")
             self.db_description.setText("Создайте новую базу или импортируйте JSON-файл.")
@@ -645,6 +788,57 @@ class KnowledgeBasePage(QWidget):
         questions = self.data.get("questionnaire", {}).get("questions", [])
         for question in questions:
             self.question_list.addItem(question.get("text", question.get("id", "Вопрос")))
+        for name in self._known_constants():
+            self.constant_list.addItem(name)
+
+    def _known_constants(self):
+        names = list(self.data.get("constants", []))
+
+        def collect(value):
+            if isinstance(value, dict):
+                if value.get("kind") == "constant":
+                    name = value.get("name", "")
+                    if name and name not in names:
+                        names.append(name)
+                for child in value.values():
+                    collect(child)
+            elif isinstance(value, list):
+                for child in value:
+                    collect(child)
+
+        collect(self.data)
+        return names
+
+    def _constant_used_in_formulas(self, name):
+        def contains(value):
+            if isinstance(value, dict):
+                if value.get("kind") == "constant" and value.get("name") == name:
+                    return True
+                return any(contains(child) for child in value.values())
+            if isinstance(value, list):
+                return any(contains(child) for child in value)
+            return False
+
+        return any(
+            contains(item.get("formula", item))
+            for item in self.data.get("formulas", [])
+        )
+
+    def _create_constant_from_fact(self):
+        name, ok = QInputDialog.getText(self, "Новая константа", "Имя константы:")
+        if not ok:
+            return None
+        name = name.strip()
+        if not name:
+            QMessageBox.information(self, "Пустое имя", "Имя константы не может быть пустым.")
+            return None
+        constants = self.data.setdefault("constants", [])
+        if name in constants:
+            QMessageBox.information(self, "Константа уже существует", "Выберите её из списка.")
+            return name
+        constants.append(name)
+        self._render()
+        return name
 
     def _require_data(self):
         if not self.data:
@@ -655,42 +849,104 @@ class KnowledgeBasePage(QWidget):
     def add_fact(self):
         if not self._require_data():
             return
-        predicate, ok = QInputDialog.getText(self, "Новый факт", "Имя предиката:")
-        if not ok or not predicate.strip():
-            return
-        args, ok = QInputDialog.getText(self, "Аргументы факта", "Константы через запятую (можно оставить пустым):")
-        if not ok:
-            return
-        atom = {"predicate": predicate.strip(), "arguments": [
-            {"kind": "constant", "name": value.strip()} for value in args.split(",") if value.strip()
-        ]}
-        REPOSITORY.atom_from_dict(atom)
-        self.data.setdefault("facts", []).append({"atom": atom, "source": "user"})
-        self._render()
+        dialog = FactDialog(
+            self._known_constants(),
+            add_constant_callback=self._create_constant_from_fact,
+            parent=self,
+        )
+        if dialog.exec():
+            try:
+                self.data.setdefault("facts", []).append({"atom": dialog.atom_data(), "source": "user"})
+                self._render()
+            except Exception as error:
+                QMessageBox.warning(self, "Некорректный факт", str(error))
 
     def edit_fact(self):
         if not self._require_data() or self.fact_list.currentRow() < 0:
             return
         index = self.fact_list.currentRow()
         current = self.data["facts"][index]["atom"]
-        dialog = QDialog(self)
-        dialog.setWindowTitle("Изменить факт")
-        form = QFormLayout(dialog)
-        predicate = QLineEdit(current.get("predicate", ""))
-        args = QLineEdit(", ".join(item.get("name", "") for item in current.get("arguments", [])))
-        form.addRow("Предикат", predicate)
-        form.addRow("Константы", args)
-        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
-        buttons.accepted.connect(dialog.accept)
-        buttons.rejected.connect(dialog.reject)
-        form.addRow(buttons)
+        dialog = FactDialog(
+            self._known_constants(), atom=current,
+            add_constant_callback=self._create_constant_from_fact, parent=self
+        )
         if dialog.exec():
-            atom = {"predicate": predicate.text().strip(), "arguments": [
-                {"kind": "constant", "name": value.strip()} for value in args.text().split(",") if value.strip()
-            ]}
-            REPOSITORY.atom_from_dict(atom)
-            self.data["facts"][index]["atom"] = atom
-            self._render()
+            try:
+                self.data["facts"][index]["atom"] = dialog.atom_data()
+                self._render()
+            except Exception as error:
+                QMessageBox.warning(self, "Некорректный факт", str(error))
+
+    def add_constant(self):
+        if not self._require_data():
+            return
+        name, ok = QInputDialog.getText(self, "Новая константа", "Имя константы:")
+        if not ok:
+            return
+        name = name.strip()
+        if not name:
+            QMessageBox.information(self, "Пустое имя", "Имя константы не может быть пустым.")
+            return
+        if name in self._known_constants():
+            QMessageBox.information(self, "Дубликат", "Такая константа уже существует.")
+            return
+        self.data.setdefault("constants", []).append(name)
+        self._render()
+
+    def edit_constant(self):
+        if not self._require_data() or self.constant_list.currentRow() < 0:
+            return
+        old_name = self.constant_list.currentItem().text()
+        new_name, ok = QInputDialog.getText(
+            self, "Изменить константу", "Имя константы:", text=old_name
+        )
+        if not ok:
+            return
+        new_name = new_name.strip()
+        if not new_name:
+            QMessageBox.information(self, "Пустое имя", "Имя константы не может быть пустым.")
+            return
+        if new_name != old_name and new_name in self._known_constants():
+            QMessageBox.information(self, "Дубликат", "Такая константа уже существует.")
+            return
+        if new_name != old_name and self._constant_used_in_formulas(old_name):
+            QMessageBox.information(
+                self, "Константа используется в формулах",
+                "Переименование этой константы затронуло бы существующие формулы. "
+                "Редактирование формул в этой операции не выполняется."
+            )
+            return
+        constants = self.data.setdefault("constants", [])
+        if old_name in constants:
+            constants[constants.index(old_name)] = new_name
+        else:
+            constants.append(new_name)
+        for fact in self.data.get("facts", []):
+            for term in fact.get("atom", {}).get("arguments", []):
+                if term.get("kind") == "constant" and term.get("name") == old_name:
+                    term["name"] = new_name
+        self._render()
+
+    def delete_constant(self):
+        if not self._require_data() or self.constant_list.currentRow() < 0:
+            return
+        name = self.constant_list.currentItem().text()
+        used_in_facts = any(
+            term.get("kind") == "constant" and term.get("name") == name
+            for fact in self.data.get("facts", [])
+            for term in fact.get("atom", {}).get("arguments", [])
+        )
+        used = used_in_facts or self._constant_used_in_formulas(name)
+        if used:
+            QMessageBox.information(
+                self, "Константа используется",
+                "Нельзя удалить константу, пока она указана в одном или нескольких фактах."
+            )
+            return
+        self.data["constants"] = [
+            value for value in self.data.get("constants", []) if value != name
+        ]
+        self._render()
 
     def delete_fact(self):
         if self._require_data() and self.fact_list.currentRow() >= 0:
@@ -803,6 +1059,7 @@ class KnowledgeBasePage(QWidget):
             "name": Path(path).stem,
             "description": "Новая база знаний на основе логики предикатов первого порядка.",
             "facts": [],
+            "constants": [],
             "formulas": [],
             "questionnaire": {"questions": []},
         }
