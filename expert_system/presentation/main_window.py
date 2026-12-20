@@ -335,7 +335,7 @@ class QuestionnairePage(QWidget):
 
         # The consultation screen is a single fixed-height composition:
         # no scroll area, compact spacing, and cards that share available space.
-        outer = QVBoxLayout(self)
+        outer = page_layout
         outer.setContentsMargins(28, 20, 28, 20)
         outer.setSpacing(14)
         outer.setSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
@@ -448,8 +448,7 @@ class QuestionnairePage(QWidget):
         result_layout.addWidget(self.derived_list)
         outer.addWidget(self.result_card, 1)
 
-        # Keep the consultation content inside the visible viewport.
-        page_layout.addLayout(outer)
+        # All consultation widgets are laid out directly in the page.
 
     def refresh(self):
         selected = self.base_combo.currentData()
