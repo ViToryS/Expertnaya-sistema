@@ -15,7 +15,7 @@ from expert_system.inference.formatting import format_formula, format_formula_ht
 REPOSITORY = JsonKnowledgeBaseRepository()
 
 NODE_LABELS = {
-    "atom": "Факт / предикат",
+    "atom": "Атомарная формула",
     "not": "Отрицание (¬)",
     "and": "И (∧)",
     "or": "ИЛИ (∨)",
@@ -465,7 +465,7 @@ class FormulaBuilderDialog(QDialog):
     """Конструктор формулы с живым цветным предпросмотром и цветовой иерархией узлов."""
 
     def __init__(
-        self, formula=None, facts=None, constants=None, predicates=None, parent=None
+        self, formula=None, facts=None, constants=None, parent=None, predicates=None
     ):
         super().__init__(parent)
         self.setWindowTitle("Конструктор логической формулы")
