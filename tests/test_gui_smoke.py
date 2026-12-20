@@ -3,6 +3,7 @@ from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QApplication
 
 from expert_system.presentation.main_window import MainWindow
@@ -68,6 +69,7 @@ def test_database_name_row_height_tracks_available_width():
     app = QApplication.instance() or QApplication([])
     listing = DatabaseListWidget()
     listing.setWordWrap(True)
+    listing.setTextElideMode(Qt.TextElideMode.ElideNone)
     delegate = WrappedTextItemDelegate(listing)
     listing.setItemDelegate(delegate)
     item = __import__(
