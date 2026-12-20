@@ -520,7 +520,7 @@ class QuestionnairePage(QWidget):
             )
             self.question_step.setText("БАЗА ВЫБРАНА")
             self.question_label.setText(
-                "База знаний загружена. Можно пройти анкету или запустить вывод по уже сохранённым фактам."
+                "База загружена. Пройдите анкету или запустите логический вывод."
             )
             self.question_action.setEnabled(question_count > 0)
             self.run_button.setEnabled(True)
@@ -663,7 +663,7 @@ class QuestionnairePage(QWidget):
             self.questions = []
             self.question_action.setText("Пройти анкету снова")
             self.question_step.setText("АНКЕТА ЗАВЕРШЕНА")
-            self.question_label.setText("Ответы преобразованы в исходные факты и логические формулы. Теперь можно выполнить вывод.")
+            self.question_label.setText("Анкета завершена. Можно выполнить логический вывод.")
             self.progress.setValue(self.progress.maximum())
             self._clear_answers()
             self.run_inference()
@@ -772,6 +772,8 @@ class KnowledgeBasePage(QWidget):
 
         right = QFrame()
         right.setObjectName("EditorWorkspace")
+        right.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        apply_surface_shadow(right, blur=26, opacity=38, y_offset=7)
         right_layout = QVBoxLayout(right)
         right_layout.setContentsMargins(22, 18, 18, 18)
         right_layout.setSpacing(16)
@@ -1280,7 +1282,7 @@ class MainWindow(QMainWindow):
         brand = QLabel("forma")
         brand.setObjectName("Brand")
         side.addWidget(brand)
-        caption = QLabel("LOGIC STUDIO")
+        caption = QLabel("ЭКСПЕРТНАЯ СИСТЕМА")
         caption.setObjectName("Eyebrow")
         side.addWidget(caption)
         side.addSpacing(36)
