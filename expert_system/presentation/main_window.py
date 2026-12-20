@@ -20,6 +20,7 @@ from expert_system.domain.formulas import (
 )
 from expert_system.domain.knowledge_base import Fact
 from expert_system.domain.terms import Constant
+from expert_system.presentation.formula_editor import FormulaBuilderDialog
 
 
 METHODS = {"forward": "Прямой вывод", "backward": "Обратный вывод"}
@@ -956,7 +957,9 @@ class KnowledgeBasePage(QWidget):
     def add_formula(self):
         if not self._require_data():
             return
-        dialog = FormulaDialog(parent=self)
+        dialog = FormulaBuilderDialog(
+            facts=self.data.get("facts", []), constants=self._known_constants(), parent=self
+        )
         if dialog.exec():
             try:
                 self.data.setdefault("formulas", []).append({"formula": dialog.formula_data()})
@@ -969,7 +972,10 @@ class KnowledgeBasePage(QWidget):
             return
         index = self.formula_list.currentRow()
         item = self.data["formulas"][index]
-        dialog = FormulaDialog(item.get("formula", item), self)
+        dialog = FormulaBuilderDialog(
+            item.get("formula", item), facts=self.data.get("facts", []),
+            constants=self._known_constants(), parent=self
+        )
         if dialog.exec():
             try:
                 self.data["formulas"][index] = {"formula": dialog.formula_data()}
