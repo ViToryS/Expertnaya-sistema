@@ -584,3 +584,43 @@ def test_formula_html_indents_conditions_and_highlights_conclusion():
     assert "background-color:#263b35" in rendered
     highlighted = format_formula_html(formula, highlight_conclusion=True)
     assert "background-color:#263b35" in highlighted
+
+
+
+def test_forward_proof_graph_dialog_renders_a_complete_chain():
+    from PyQt6.QtWidgets import QApplication
+    from expert_system.domain.formulas import Atom, Implication, Quantifier, QuantifiedFormula
+    from expert_system.domain.knowledge_base import Fact, KnowledgeBase
+    from expert_system.domain.terms import Constant, Variable
+    from expert_system.inference.forward_chaining import ForwardChainingStrategy
+    from expert_system.presentation.main_window import ProofGraphDialog
+
+    app = QApplication.instance() or QApplication([])
+    person = Constant("person")
+    variable = Variable("x")
+    first = Atom("ПервыйФакт", (person,))
+    second = Atom("ПромежуточныйФакт", (person,))
+    final = Atom("ИтоговыйФакт", (person,))
+    kb = KnowledgeBase(
+        "graph test",
+        {Fact(first)},
+        formulas=[
+            QuantifiedFormula(
+                Quantifier.UNIVERSAL, variable,
+                Implication(Atom("ПервыйФакт", (variable,)),
+                            Atom("ПромежуточныйФакт", (variable,))),
+            ),
+            QuantifiedFormula(
+                Quantifier.UNIVERSAL, variable,
+                Implication(Atom("ПромежуточныйФакт", (variable,)),
+                            Atom("ИтоговыйФакт", (variable,))),
+            ),
+        ],
+    )
+    result = ForwardChainingStrategy().infer(kb)
+    dialog = ProofGraphDialog({first}, result)
+
+    assert len(result.steps) == 2
+    assert dialog.graph.graph_scene.items()
+    assert dialog.graph.graph_scene.itemsBoundingRect().isValid()
+    dialog.close()
