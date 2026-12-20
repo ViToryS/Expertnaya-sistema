@@ -793,13 +793,36 @@ class KnowledgeBasePage(QWidget):
 
     def _known_constants(self):
         names = list(self.data.get("constants", []))
-        for fact in self.data.get("facts", []):
-            for term in fact.get("atom", {}).get("arguments", []):
-                if term.get("kind") == "constant":
-                    name = term.get("name", "")
+
+        def collect(value):
+            if isinstance(value, dict):
+                if value.get("kind") == "constant":
+                    name = value.get("name", "")
                     if name and name not in names:
                         names.append(name)
+                for child in value.values():
+                    collect(child)
+            elif isinstance(value, list):
+                for child in value:
+                    collect(child)
+
+        collect(self.data)
         return names
+
+    def _constant_used_in_formulas(self, name):
+        def contains(value):
+            if isinstance(value, dict):
+                if value.get("kind") == "constant" and value.get("name") == name:
+                    return True
+                return any(contains(child) for child in value.values())
+            if isinstance(value, list):
+                return any(contains(child) for child in value)
+            return False
+
+        return any(
+            contains(item.get("formula", item))
+            for item in self.data.get("formulas", [])
+        )
 
     def _create_constant_from_fact(self):
         name, ok = QInputDialog.getText(self, "Новая константа", "Имя константы:")
@@ -886,6 +909,13 @@ class KnowledgeBasePage(QWidget):
         if new_name != old_name and new_name in self._known_constants():
             QMessageBox.information(self, "Дубликат", "Такая константа уже существует.")
             return
+        if new_name != old_name and self._constant_used_in_formulas(old_name):
+            QMessageBox.information(
+                self, "Константа используется в формулах",
+                "Переименование этой константы затронуло бы существующие формулы. "
+                "Редактирование формул в этой операции не выполняется."
+            )
+            return
         constants = self.data.setdefault("constants", [])
         if old_name in constants:
             constants[constants.index(old_name)] = new_name
@@ -901,11 +931,12 @@ class KnowledgeBasePage(QWidget):
         if not self._require_data() or self.constant_list.currentRow() < 0:
             return
         name = self.constant_list.currentItem().text()
-        used = any(
+        used_in_facts = any(
             term.get("kind") == "constant" and term.get("name") == name
             for fact in self.data.get("facts", [])
             for term in fact.get("atom", {}).get("arguments", [])
         )
+        used = used_in_facts or self._constant_used_in_formulas(name)
         if used:
             QMessageBox.information(
                 self, "Константа используется",
