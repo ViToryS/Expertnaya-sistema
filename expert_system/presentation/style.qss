@@ -281,3 +281,40 @@ QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
 QMessageBox {
     background: #171421;
 }
+
+/* --- Formula constructor --- */
+QFrame#FormulaNode {
+    background: #1a1625;
+    border: 1px solid #342a48;
+    border-radius: 12px;
+}
+QLabel#NodeRole {
+    color: #c4b5fd;
+    font-size: 9.5pt;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+}
+QLabel#DepthBadge {
+    color: #8b7aa8;
+    font-size: 9pt;
+    background: #241e30;
+    border: 1px solid #3b314d;
+    border-radius: 8px;
+    padding: 3px 8px;
+}
+QGroupBox {
+    color: #d4c8e8;
+    border: 1px solid #3b314d;
+    border-radius: 10px;
+    margin-top: 10px;
+    padding-top: 8px;
+    font-weight: 600;
+}
+QGroupBox::title {
+    subcontrol-origin: margin;
+    left: 12px;
+    padding: 0 6px;
+}
+QFormLayout {
+    spacing: 8px;
+}
