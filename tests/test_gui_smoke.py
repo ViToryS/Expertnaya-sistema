@@ -651,9 +651,7 @@ def test_forward_proof_graph_dialog_renders_a_complete_chain():
     assert dialog.graph.graph_scene.items()
     assert dialog.graph.graph_scene.itemsBoundingRect().isValid()
 
-    # Every card's text must have its own scene position, not overlap at the
-    # scene origin as it did when absolute card geometry was mixed with child coordinates.
-    text_items = [
+            text_items = [
         child
         for item in dialog.graph.graph_scene.items()
         for child in item.childItems()
