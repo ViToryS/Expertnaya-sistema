@@ -41,8 +41,7 @@ def write_data(path, data):
 
 
 def apply_surface_shadow(widget, blur=34, opacity=72, y_offset=10):
-    # Keep surfaces crisp; stacked Qt drop shadows caused visual noise and clipping.
-    widget.setGraphicsEffect(None)
+        widget.setGraphicsEffect(None)
 
 
 class WrappedTextItemDelegate(QStyledItemDelegate):
@@ -91,9 +90,7 @@ class FormulaListWidget(QListWidget):
         self.refresh_item_sizes()
 
     def refresh_item_sizes(self):
-        # Let QListWidget own the card width. A fixed-width child label can
-        # become narrower than the actual item viewport and clip wrapped text.
-        width = max(120, self.viewport().width() - 24)
+                        width = max(120, self.viewport().width() - 24)
         for index in range(self.count()):
             item = self.item(index)
             label = self.itemWidget(item)
@@ -108,8 +105,7 @@ class FormulaListWidget(QListWidget):
             text_height = label.heightForWidth(text_width)
             if text_height <= 0:
                 text_height = label.sizeHint().height()
-            # Keep an extra line-height of breathing room for rich-text font metrics.
-            item.setSizeHint(QSize(width, max(68, text_height + 44)))
+                        item.setSizeHint(QSize(width, max(68, text_height + 44)))
         self.doItemsLayout()
 
     def resizeEvent(self, event):
@@ -587,9 +583,7 @@ class ProofGraphView(QGraphicsView):
             x, y = positions[key]
             width, height = dimensions[key]
             background, border = palette[node["kind"]]
-            # Keep card geometry local to the item. Child text coordinates are
-            # relative to the card, while the card itself is positioned in the scene.
-            card_path = QPainterPath()
+                                    card_path = QPainterPath()
             card_path.addRoundedRect(QRectF(0, 0, width, height), 13, 13)
             card = self.graph_scene.addPath(
                 card_path, QPen(QColor(border), 1.5), QBrush(QColor(background)))
@@ -949,9 +943,7 @@ class QuestionnairePage(QWidget):
         page_layout.setContentsMargins(0, 0, 0, 0)
         page_layout.setSpacing(0)
 
-        # The consultation screen is a single fixed-height composition:
-        # no scroll area, compact spacing, and cards that share available space.
-        outer = page_layout
+                        outer = page_layout
         outer.setContentsMargins(28, 20, 28, 20)
         outer.setSpacing(14)
         outer.setSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
@@ -1065,8 +1057,7 @@ class QuestionnairePage(QWidget):
         result_layout.addWidget(self.derived_list)
         outer.addWidget(self.result_card, 1)
 
-        # All consultation widgets are laid out directly in the page.
-
+        
     def refresh(self):
         selected = self.base_combo.currentData()
         self.base_combo.blockSignals(True)
@@ -1179,8 +1170,7 @@ class QuestionnairePage(QWidget):
             self.start_questionnaire()
             return
         selected = self.group.checkedButton() if self.group else None
-        # An unanswered question is intentionally left unknown.
-        self.answers[self.questions[self.index]["id"]] = (
+                self.answers[self.questions[self.index]["id"]] = (
             selected.property("answer_id") if selected else None
         )
         if self.index + 1 < len(self.questions):
@@ -1256,10 +1246,8 @@ class QuestionnairePage(QWidget):
                             key = json.dumps(negative, ensure_ascii=False, sort_keys=True)
                             if key not in existing:
                                 formulas.append({"formula": negative})
-                        # "unknown" deliberately contributes no positive or negative evidence.
-                    else:
-                        # Backward compatibility for questionnaires created with the old JSON editor.
-                        facts.extend({"atom": item, "source": "questionnaire"} for item in answer.get("facts", []))
+                                            else:
+                                                facts.extend({"atom": item, "source": "questionnaire"} for item in answer.get("facts", []))
                         formulas.extend({"formula": item} for item in answer.get("formulas", []))
             data["facts"] = facts
             data["formulas"] = formulas
@@ -1522,8 +1510,7 @@ class KnowledgeBasePage(QWidget):
             self.path = Path(path)
             self.data = json.loads(self.path.read_text(encoding="utf-8"))
             self._ensure_default_constant()
-            # Normalize legacy production records into formulas immediately.
-            kb = REPOSITORY.load_data(self.data)
+                        kb = REPOSITORY.load_data(self.data)
             self.data["formulas"] = [{"formula": REPOSITORY.formula_to_dict(item)} for item in kb.formulas]
             self.data.pop("rules", None)
             self.data["schema_version"] = 3
@@ -1630,9 +1617,7 @@ class KnowledgeBasePage(QWidget):
                 for child in value:
                     collect(child)
 
-        # Legacy rules are included for completeness; current files are migrated
-        # to formulas when selected, while questionnaire atoms remain in the questionnaire.
-        for source in (
+                        for source in (
             self.data.get("facts", []),
             self.data.get("formulas", self.data.get("axioms", [])),
             self.data.get("rules", []),
