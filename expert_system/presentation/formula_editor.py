@@ -213,7 +213,7 @@ class FormulaNodeEditor(QWidget):
 
     @staticmethod
     def _dispose_widget(widget):
-                                widget.hide()
+        widget.hide()
         widget.setParent(None)
         widget.deleteLater()
 
