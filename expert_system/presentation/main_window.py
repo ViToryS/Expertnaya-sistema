@@ -476,9 +476,11 @@ class ProofGraphView(QGraphicsView):
             for evidence in step.premises:
                 if evidence.negative:
                     key = ("negative", evidence.atom, evidence.source_formula_index)
-                    detail = "НЕ " + format_formula(evidence.atom)
-                    if evidence.source_formula_index is not None:
-                        detail += "\nОтрицательное свидетельство из формулы № " + str(evidence.source_formula_index)
+                    detail = (
+                        "Отрицательное свидетельство из формулы № "
+                        + str(evidence.source_formula_index)
+                        if evidence.source_formula_index is not None else ""
+                    )
                     add_node(
                         key, "negative", "ОТРИЦАТЕЛЬНОЕ СВИДЕТЕЛЬСТВО",
                         "", 0, Negation(evidence.atom)
@@ -504,7 +506,7 @@ class ProofGraphView(QGraphicsView):
                 rule_key, "rule",
                 "ПРИМЕНЕНИЕ ФОРМУЛЫ № " + str(step.formula_index),
                 substitution_text, base_rank + 1,
-                step.grounded_formula or step.formula
+                step.formula
             )
             for key in premise_keys:
                 edges.append((key, rule_key, nodes[key]["kind"] == "negative"))
@@ -740,7 +742,6 @@ class BackwardProofGraphView(QGraphicsView):
             y = 34
             for item in items:
                 node = item["node"]
-                formula_text = format_formula(node.formula) if node.formula is not None else ""
                 detail = escape(node.detail).replace("\n", "<br>")
                 formula_html = (
                     '<div style="margin-top:7px; color:#f0ecf7;">'
