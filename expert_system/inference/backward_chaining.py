@@ -80,6 +80,8 @@ class BackwardChainingStrategy:
             value = evaluate_formula(formula, positive, negative, domain)
             return value is True, [], []
         if isinstance(formula, QuantifiedFormula):
+            if not domain:
+                return False, [], []
             if formula.quantifier == Quantifier.UNIVERSAL:
                 used, substitutions = [], []
                 for value in domain:
