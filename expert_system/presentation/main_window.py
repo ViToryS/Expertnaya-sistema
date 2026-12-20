@@ -1003,12 +1003,21 @@ class KnowledgeBasePage(QWidget):
         for entry in catalog:
             if entry["arity"] is None:
                 arities = ", ".join(str(value) for value in entry["arities"])
-                label = f"⚠ {entry['name']} — конфликт арности: {arities}"
+                label = (
+                    f"⚠ {entry['name']} — конфликт арности: {arities}"
+                    f"  ·  использований: {entry['occurrences']}"
+                )
             elif entry["arity"] == 0:
-                label = f"{entry['name']}()  ·  без аргументов"
+                label = (
+                    f"{entry['name']}()  ·  без аргументов"
+                    f"  ·  использований: {entry['occurrences']}"
+                )
             else:
                 arguments = ", ".join(f"x{i}" for i in range(1, entry["arity"] + 1))
-                label = f"{entry['name']}({arguments})  ·  аргументов: {entry['arity']}"
+                label = (
+                    f"{entry['name']}({arguments})  ·  аргументов: {entry['arity']}"
+                    f"  ·  использований: {entry['occurrences']}"
+                )
             item = QListWidgetItem(label)
             item.setToolTip(
                 f"Использований в базе: {entry['occurrences']}"
