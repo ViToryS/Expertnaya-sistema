@@ -1,403 +1,8 @@
-
 {
-  "schema_version": 1,
+  "schema_version": 3,
   "name": "Профориентация в сфере IT",
   "description": "Экспертная база знаний для определения профессиональных склонностей человека и подбора подходящих направлений в сфере информационных технологий. Вывод строится на основе ответов пользователя, промежуточных характеристик и логических правил.",
   "facts": [],
-  "rules": [
-    {
-      "id": "R001",
-      "description": "Интерес к программированию указывает на склонность к разработке программного обеспечения.",
-      "premises": [
-        {
-          "predicate": "ИнтересуетсяПрограммированием",
-          "arguments": [{"kind": "variable", "name": "person"}]
-        }
-      ],
-      "conclusion": {
-        "predicate": "СклоненКРазработке",
-        "arguments": [{"kind": "variable", "name": "person"}]
-      }
-    },
-    {
-      "id": "R002",
-      "description": "Интерес к созданию сайтов и приложений указывает на склонность к разработке.",
-      "premises": [
-        {
-          "predicate": "ИнтересуетсяСозданиемПриложений",
-          "arguments": [{"kind": "variable", "name": "person"}]
-        }
-      ],
-      "conclusion": {
-        "predicate": "СклоненКРазработке",
-        "arguments": [{"kind": "variable", "name": "person"}]
-      }
-    },
-    {
-      "id": "R003",
-      "description": "Любовь к математике формирует математическую склонность.",
-      "premises": [
-        {
-          "predicate": "ЛюбитМатематику",
-          "arguments": [{"kind": "variable", "name": "person"}]
-        }
-      ],
-      "conclusion": {
-        "predicate": "МатематическаяСклонность",
-        "arguments": [{"kind": "variable", "name": "person"}]
-      }
-    },
-    {
-      "id": "R004",
-      "description": "Интерес к анализу информации формирует аналитическую склонность.",
-      "premises": [
-        {
-          "predicate": "ЛюбитАнализ",
-          "arguments": [{"kind": "variable", "name": "person"}]
-        }
-      ],
-      "conclusion": {
-        "predicate": "АналитическаяСклонность",
-        "arguments": [{"kind": "variable", "name": "person"}]
-      }
-    },
-    {
-      "id": "R005",
-      "description": "Интерес к поиску ошибок и проверке программ указывает на склонность к тестированию.",
-      "premises": [
-        {
-          "predicate": "ИнтересуетсяПоискомОшибок",
-          "arguments": [{"kind": "variable", "name": "person"}]
-        }
-      ],
-      "conclusion": {
-        "predicate": "СклоненКТестированию",
-        "arguments": [{"kind": "variable", "name": "person"}]
-      }
-    },
-    {
-      "id": "R006",
-      "description": "Внимание к деталям является важной характеристикой для тестирования.",
-      "premises": [
-        {
-          "predicate": "ВнимателенКДеталям",
-          "arguments": [{"kind": "variable", "name": "person"}]
-        }
-      ],
-      "conclusion": {
-        "predicate": "ПодходитДляТестирования",
-        "arguments": [{"kind": "variable", "name": "person"}]
-      }
-    },
-    {
-      "id": "R007",
-      "description": "Интерес к защите информации указывает на склонность к кибербезопасности.",
-      "premises": [
-        {
-          "predicate": "ИнтересуетсяБезопасностью",
-          "arguments": [{"kind": "variable", "name": "person"}]
-        }
-      ],
-      "conclusion": {
-        "predicate": "СклоненККибербезопасности",
-        "arguments": [{"kind": "variable", "name": "person"}]
-      }
-    },
-    {
-      "id": "R008",
-      "description": "Интерес к компьютерным сетям поддерживает склонность к кибербезопасности.",
-      "premises": [
-        {
-          "predicate": "ИнтересуетсяСетями",
-          "arguments": [{"kind": "variable", "name": "person"}]
-        }
-      ],
-      "conclusion": {
-        "predicate": "СетевыеЗнанияИнтерес",
-        "arguments": [{"kind": "variable", "name": "person"}]
-      }
-    },
-    {
-      "id": "R009",
-      "description": "Интерес к визуальному оформлению цифровых продуктов указывает на дизайнерскую склонность.",
-      "premises": [
-        {
-          "predicate": "ИнтересуетсяДизайном",
-          "arguments": [{"kind": "variable", "name": "person"}]
-        }
-      ],
-      "conclusion": {
-        "predicate": "ДизайнерскаяСклонность",
-        "arguments": [{"kind": "variable", "name": "person"}]
-      }
-    },
-    {
-      "id": "R010",
-      "description": "Интерес к поведению пользователей формирует ориентацию на пользовательский опыт.",
-      "premises": [
-        {
-          "predicate": "ИнтересуетсяПоведениеПользователей",
-          "arguments": [{"kind": "variable", "name": "person"}]
-        }
-      ],
-      "conclusion": {
-        "predicate": "ОриентированНаПользователя",
-        "arguments": [{"kind": "variable", "name": "person"}]
-      }
-    },
-    {
-      "id": "R011",
-      "description": "Умение работать с информацией и искать закономерности указывает на аналитическую направленность.",
-      "premises": [
-        {
-          "predicate": "ЛюбитАнализ",
-          "arguments": [{"kind": "variable", "name": "person"}]
-        },
-        {
-          "predicate": "ЛюбитРаботатьСДанными",
-          "arguments": [{"kind": "variable", "name": "person"}]
-        }
-      ],
-      "conclusion": {
-        "predicate": "СклоненКАнализуДанных",
-        "arguments": [{"kind": "variable", "name": "person"}]
-      }
-    },
-    {
-      "id": "R012",
-      "description": "Математическая склонность и интерес к данным являются основаниями для работы в Data Science.",
-      "premises": [
-        {
-          "predicate": "МатематическаяСклонность",
-          "arguments": [{"kind": "variable", "name": "person"}]
-        },
-        {
-          "predicate": "СклоненКАнализуДанных",
-          "arguments": [{"kind": "variable", "name": "person"}]
-        }
-      ],
-      "conclusion": {
-        "predicate": "ПодходитDataScience",
-        "arguments": [{"kind": "variable", "name": "person"}]
-      }
-    },
-    {
-      "id": "R013",
-      "description": "Интерес к программированию и математическая склонность подходят для разработки алгоритмов.",
-      "premises": [
-        {
-          "predicate": "СклоненКРазработке",
-          "arguments": [{"kind": "variable", "name": "person"}]
-        },
-        {
-          "predicate": "МатематическаяСклонность",
-          "arguments": [{"kind": "variable", "name": "person"}]
-        }
-      ],
-      "conclusion": {
-        "predicate": "ПодходитАлгоритмическаяРазработка",
-        "arguments": [{"kind": "variable", "name": "person"}]
-      }
-    },
-    {
-      "id": "R014",
-      "description": "Разработческая склонность и интерес к созданию приложений подходят для профессии разработчика ПО.",
-      "premises": [
-        {
-          "predicate": "СклоненКРазработке",
-          "arguments": [{"kind": "variable", "name": "person"}]
-        },
-        {
-          "predicate": "ИнтересуетсяСозданиемПриложений",
-          "arguments": [{"kind": "variable", "name": "person"}]
-        }
-      ],
-      "conclusion": {
-        "predicate": "ПодходитРазработкаПО",
-        "arguments": [{"kind": "variable", "name": "person"}]
-      }
-    },
-    {
-      "id": "R015",
-      "description": "Аналитическая склонность и интерес к данным подходят для работы системным аналитиком.",
-      "premises": [
-        {
-          "predicate": "АналитическаяСклонность",
-          "arguments": [{"kind": "variable", "name": "person"}]
-        },
-        {
-          "predicate": "ИнтересуетсяСистемами",
-          "arguments": [{"kind": "variable", "name": "person"}]
-        }
-      ],
-      "conclusion": {
-        "predicate": "ПодходитСистемныйАнализ",
-        "arguments": [{"kind": "variable", "name": "person"}]
-      }
-    },
-    {
-      "id": "R016",
-      "description": "Интерес к взаимодействию с людьми и анализу их потребностей подходит для бизнес-анализа.",
-      "premises": [
-        {
-          "predicate": "ИнтересуетсяОбщением",
-          "arguments": [{"kind": "variable", "name": "person"}]
-        },
-        {
-          "predicate": "ЛюбитАнализ",
-          "arguments": [{"kind": "variable", "name": "person"}]
-        }
-      ],
-      "conclusion": {
-        "predicate": "ПодходитБизнесАнализ",
-        "arguments": [{"kind": "variable", "name": "person"}]
-      }
-    },
-    {
-      "id": "R017",
-      "description": "Организаторские способности и интерес к планированию подходят для управления проектами.",
-      "premises": [
-        {
-          "predicate": "УмеетОрганизовывать",
-          "arguments": [{"kind": "variable", "name": "person"}]
-        },
-        {
-          "predicate": "ЛюбитПланирование",
-          "arguments": [{"kind": "variable", "name": "person"}]
-        }
-      ],
-      "conclusion": {
-        "predicate": "ПодходитУправлениеПроектами",
-        "arguments": [{"kind": "variable", "name": "person"}]
-      }
-    },
-    {
-      "id": "R018",
-      "description": "Интерес к дизайну и ориентация на пользователя подходят для UX/UI-дизайна.",
-      "premises": [
-        {
-          "predicate": "ДизайнерскаяСклонность",
-          "arguments": [{"kind": "variable", "name": "person"}]
-        },
-        {
-          "predicate": "ОриентированНаПользователя",
-          "arguments": [{"kind": "variable", "name": "person"}]
-        }
-      ],
-      "conclusion": {
-        "predicate": "ПодходитUXUIDesign",
-        "arguments": [{"kind": "variable", "name": "person"}]
-      }
-    },
-    {
-      "id": "R019",
-      "description": "Интерес к безопасности и сетевым технологиям подходит для информационной безопасности.",
-      "premises": [
-        {
-          "predicate": "СклоненККибербезопасности",
-          "arguments": [{"kind": "variable", "name": "person"}]
-        },
-        {
-          "predicate": "СетевыеЗнанияИнтерес",
-          "arguments": [{"kind": "variable", "name": "person"}]
-        }
-      ],
-      "conclusion": {
-        "predicate": "ПодходитИнформационнаяБезопасность",
-        "arguments": [{"kind": "variable", "name": "person"}]
-      }
-    },
-    {
-      "id": "R020",
-      "description": "Склонность к тестированию и внимательность к деталям подходят для профессии QA-инженера.",
-      "premises": [
-        {
-          "predicate": "СклоненКТестированию",
-          "arguments": [{"kind": "variable", "name": "person"}]
-        },
-        {
-          "predicate": "ПодходитДляТестирования",
-          "arguments": [{"kind": "variable", "name": "person"}]
-        }
-      ],
-      "conclusion": {
-        "predicate": "ПодходитQA",
-        "arguments": [{"kind": "variable", "name": "person"}]
-      }
-    },
-    {
-      "id": "R021",
-      "description": "Интерес к автоматизации и программированию подходит для автоматизированного тестирования.",
-      "premises": [
-        {
-          "predicate": "ИнтересуетсяАвтоматизацией",
-          "arguments": [{"kind": "variable", "name": "person"}]
-        },
-        {
-          "predicate": "СклоненКРазработке",
-          "arguments": [{"kind": "variable", "name": "person"}]
-        }
-      ],
-      "conclusion": {
-        "predicate": "ПодходитАвтоматизацияТестирования",
-        "arguments": [{"kind": "variable", "name": "person"}]
-      }
-    },
-    {
-      "id": "R022",
-      "description": "Интерес к робототехнике и программированию подходит для разработки роботизированных систем.",
-      "premises": [
-        {
-          "predicate": "ИнтересуетсяРобототехникой",
-          "arguments": [{"kind": "variable", "name": "person"}]
-        },
-        {
-          "predicate": "СклоненКРазработке",
-          "arguments": [{"kind": "variable", "name": "person"}]
-        }
-      ],
-      "conclusion": {
-        "predicate": "ПодходитРобототехника",
-        "arguments": [{"kind": "variable", "name": "person"}]
-      }
-    },
-    {
-      "id": "R023",
-      "description": "Интерес к большим объёмам информации и поиску закономерностей подходит для аналитики данных.",
-      "premises": [
-        {
-          "predicate": "ЛюбитРаботатьСДанными",
-          "arguments": [{"kind": "variable", "name": "person"}]
-        },
-        {
-          "predicate": "АналитическаяСклонность",
-          "arguments": [{"kind": "variable", "name": "person"}]
-        }
-      ],
-      "conclusion": {
-        "predicate": "ПодходитАналитикаДанных",
-        "arguments": [{"kind": "variable", "name": "person"}]
-      }
-    },
-    {
-      "id": "R024",
-      "description": "Интерес к взаимодействию с пользователями и планированию подходит для продуктового управления.",
-      "premises": [
-        {
-          "predicate": "ИнтересуетсяОбщением",
-          "arguments": [{"kind": "variable", "name": "person"}]
-        },
-        {
-          "predicate": "ЛюбитПланирование",
-          "arguments": [{"kind": "variable", "name": "person"}]
-        }
-      ],
-      "conclusion": {
-        "predicate": "ПодходитПродуктовоеУправление",
-        "arguments": [{"kind": "variable", "name": "person"}]
-      }
-    }
-  ],
   "questionnaire": {
     "questions": [
       {
@@ -410,12 +15,25 @@
             "facts": [
               {
                 "predicate": "ИнтересуетсяПрограммированием",
-                "arguments": [{"kind": "constant", "name": "Пользователь"}]
+                "arguments": [
+                  {
+                    "kind": "constant",
+                    "name": "Пользователь"
+                  }
+                ]
               }
             ]
           },
-          {"id": "no", "label": "Нет, это не вызывает интереса", "facts": []},
-          {"id": "skip", "label": "Пока не знаю", "facts": []}
+          {
+            "id": "no",
+            "label": "Нет, это не вызывает интереса",
+            "facts": []
+          },
+          {
+            "id": "skip",
+            "label": "Пока не знаю",
+            "facts": []
+          }
         ]
       },
       {
@@ -428,12 +46,25 @@
             "facts": [
               {
                 "predicate": "ИнтересуетсяСозданиемПриложений",
-                "arguments": [{"kind": "constant", "name": "Пользователь"}]
+                "arguments": [
+                  {
+                    "kind": "constant",
+                    "name": "Пользователь"
+                  }
+                ]
               }
             ]
           },
-          {"id": "no", "label": "Нет", "facts": []},
-          {"id": "skip", "label": "Затрудняюсь ответить", "facts": []}
+          {
+            "id": "no",
+            "label": "Нет",
+            "facts": []
+          },
+          {
+            "id": "skip",
+            "label": "Затрудняюсь ответить",
+            "facts": []
+          }
         ]
       },
       {
@@ -446,12 +77,25 @@
             "facts": [
               {
                 "predicate": "ЛюбитМатематику",
-                "arguments": [{"kind": "constant", "name": "Пользователь"}]
+                "arguments": [
+                  {
+                    "kind": "constant",
+                    "name": "Пользователь"
+                  }
+                ]
               }
             ]
           },
-          {"id": "no", "label": "Нет", "facts": []},
-          {"id": "skip", "label": "Не могу определиться", "facts": []}
+          {
+            "id": "no",
+            "label": "Нет",
+            "facts": []
+          },
+          {
+            "id": "skip",
+            "label": "Не могу определиться",
+            "facts": []
+          }
         ]
       },
       {
@@ -464,12 +108,25 @@
             "facts": [
               {
                 "predicate": "ЛюбитАнализ",
-                "arguments": [{"kind": "constant", "name": "Пользователь"}]
+                "arguments": [
+                  {
+                    "kind": "constant",
+                    "name": "Пользователь"
+                  }
+                ]
               }
             ]
           },
-          {"id": "no", "label": "Нет", "facts": []},
-          {"id": "skip", "label": "Затрудняюсь ответить", "facts": []}
+          {
+            "id": "no",
+            "label": "Нет",
+            "facts": []
+          },
+          {
+            "id": "skip",
+            "label": "Затрудняюсь ответить",
+            "facts": []
+          }
         ]
       },
       {
@@ -482,12 +139,25 @@
             "facts": [
               {
                 "predicate": "ЛюбитРаботатьСДанными",
-                "arguments": [{"kind": "constant", "name": "Пользователь"}]
+                "arguments": [
+                  {
+                    "kind": "constant",
+                    "name": "Пользователь"
+                  }
+                ]
               }
             ]
           },
-          {"id": "no", "label": "Нет", "facts": []},
-          {"id": "skip", "label": "Не знаю", "facts": []}
+          {
+            "id": "no",
+            "label": "Нет",
+            "facts": []
+          },
+          {
+            "id": "skip",
+            "label": "Не знаю",
+            "facts": []
+          }
         ]
       },
       {
@@ -500,12 +170,25 @@
             "facts": [
               {
                 "predicate": "ИнтересуетсяПоискомОшибок",
-                "arguments": [{"kind": "constant", "name": "Пользователь"}]
+                "arguments": [
+                  {
+                    "kind": "constant",
+                    "name": "Пользователь"
+                  }
+                ]
               }
             ]
           },
-          {"id": "no", "label": "Нет", "facts": []},
-          {"id": "skip", "label": "Не уверен(а)", "facts": []}
+          {
+            "id": "no",
+            "label": "Нет",
+            "facts": []
+          },
+          {
+            "id": "skip",
+            "label": "Не уверен(а)",
+            "facts": []
+          }
         ]
       },
       {
@@ -518,12 +201,25 @@
             "facts": [
               {
                 "predicate": "ВнимателенКДеталям",
-                "arguments": [{"kind": "constant", "name": "Пользователь"}]
+                "arguments": [
+                  {
+                    "kind": "constant",
+                    "name": "Пользователь"
+                  }
+                ]
               }
             ]
           },
-          {"id": "no", "label": "Скорее нет", "facts": []},
-          {"id": "skip", "label": "Сложно сказать", "facts": []}
+          {
+            "id": "no",
+            "label": "Скорее нет",
+            "facts": []
+          },
+          {
+            "id": "skip",
+            "label": "Сложно сказать",
+            "facts": []
+          }
         ]
       },
       {
@@ -536,12 +232,25 @@
             "facts": [
               {
                 "predicate": "ИнтересуетсяБезопасностью",
-                "arguments": [{"kind": "constant", "name": "Пользователь"}]
+                "arguments": [
+                  {
+                    "kind": "constant",
+                    "name": "Пользователь"
+                  }
+                ]
               }
             ]
           },
-          {"id": "no", "label": "Нет", "facts": []},
-          {"id": "skip", "label": "Пока не знаю", "facts": []}
+          {
+            "id": "no",
+            "label": "Нет",
+            "facts": []
+          },
+          {
+            "id": "skip",
+            "label": "Пока не знаю",
+            "facts": []
+          }
         ]
       },
       {
@@ -554,12 +263,25 @@
             "facts": [
               {
                 "predicate": "ИнтересуетсяСетями",
-                "arguments": [{"kind": "constant", "name": "Пользователь"}]
+                "arguments": [
+                  {
+                    "kind": "constant",
+                    "name": "Пользователь"
+                  }
+                ]
               }
             ]
           },
-          {"id": "no", "label": "Нет", "facts": []},
-          {"id": "skip", "label": "Затрудняюсь ответить", "facts": []}
+          {
+            "id": "no",
+            "label": "Нет",
+            "facts": []
+          },
+          {
+            "id": "skip",
+            "label": "Затрудняюсь ответить",
+            "facts": []
+          }
         ]
       },
       {
@@ -572,12 +294,25 @@
             "facts": [
               {
                 "predicate": "ИнтересуетсяДизайном",
-                "arguments": [{"kind": "constant", "name": "Пользователь"}]
+                "arguments": [
+                  {
+                    "kind": "constant",
+                    "name": "Пользователь"
+                  }
+                ]
               }
             ]
           },
-          {"id": "no", "label": "Нет", "facts": []},
-          {"id": "skip", "label": "Не могу ответить", "facts": []}
+          {
+            "id": "no",
+            "label": "Нет",
+            "facts": []
+          },
+          {
+            "id": "skip",
+            "label": "Не могу ответить",
+            "facts": []
+          }
         ]
       },
       {
@@ -590,12 +325,25 @@
             "facts": [
               {
                 "predicate": "ИнтересуетсяПоведениеПользователей",
-                "arguments": [{"kind": "constant", "name": "Пользователь"}]
+                "arguments": [
+                  {
+                    "kind": "constant",
+                    "name": "Пользователь"
+                  }
+                ]
               }
             ]
           },
-          {"id": "no", "label": "Нет", "facts": []},
-          {"id": "skip", "label": "Затрудняюсь ответить", "facts": []}
+          {
+            "id": "no",
+            "label": "Нет",
+            "facts": []
+          },
+          {
+            "id": "skip",
+            "label": "Затрудняюсь ответить",
+            "facts": []
+          }
         ]
       },
       {
@@ -608,12 +356,25 @@
             "facts": [
               {
                 "predicate": "ИнтересуетсяСистемами",
-                "arguments": [{"kind": "constant", "name": "Пользователь"}]
+                "arguments": [
+                  {
+                    "kind": "constant",
+                    "name": "Пользователь"
+                  }
+                ]
               }
             ]
           },
-          {"id": "no", "label": "Нет", "facts": []},
-          {"id": "skip", "label": "Затрудняюсь ответить", "facts": []}
+          {
+            "id": "no",
+            "label": "Нет",
+            "facts": []
+          },
+          {
+            "id": "skip",
+            "label": "Затрудняюсь ответить",
+            "facts": []
+          }
         ]
       },
       {
@@ -626,12 +387,25 @@
             "facts": [
               {
                 "predicate": "ИнтересуетсяОбщением",
-                "arguments": [{"kind": "constant", "name": "Пользователь"}]
+                "arguments": [
+                  {
+                    "kind": "constant",
+                    "name": "Пользователь"
+                  }
+                ]
               }
             ]
           },
-          {"id": "no", "label": "Скорее нет", "facts": []},
-          {"id": "skip", "label": "Затрудняюсь ответить", "facts": []}
+          {
+            "id": "no",
+            "label": "Скорее нет",
+            "facts": []
+          },
+          {
+            "id": "skip",
+            "label": "Затрудняюсь ответить",
+            "facts": []
+          }
         ]
       },
       {
@@ -644,11 +418,25 @@
             "facts": [
               {
                 "predicate": "УмеетОрганизовывать",
-                "arguments": [{"kind": "constant", "name": "Пользователь"}]}
+                "arguments": [
+                  {
+                    "kind": "constant",
+                    "name": "Пользователь"
+                  }
+                ]
+              }
             ]
           },
-          {"id": "no", "label": "Нет", "facts": []},
-          {"id": "skip", "label": "Не знаю", "facts": []}
+          {
+            "id": "no",
+            "label": "Нет",
+            "facts": []
+          },
+          {
+            "id": "skip",
+            "label": "Не знаю",
+            "facts": []
+          }
         ]
       },
       {
@@ -661,12 +449,25 @@
             "facts": [
               {
                 "predicate": "ЛюбитПланирование",
-                "arguments": [{"kind": "constant", "name": "Пользователь"}]
+                "arguments": [
+                  {
+                    "kind": "constant",
+                    "name": "Пользователь"
+                  }
+                ]
               }
             ]
           },
-          {"id": "no", "label": "Нет", "facts": []},
-          {"id": "skip", "label": "Затрудняюсь ответить", "facts": []}
+          {
+            "id": "no",
+            "label": "Нет",
+            "facts": []
+          },
+          {
+            "id": "skip",
+            "label": "Затрудняюсь ответить",
+            "facts": []
+          }
         ]
       },
       {
@@ -679,12 +480,25 @@
             "facts": [
               {
                 "predicate": "ИнтересуетсяАвтоматизацией",
-                "arguments": [{"kind": "constant", "name": "Пользователь"}]
+                "arguments": [
+                  {
+                    "kind": "constant",
+                    "name": "Пользователь"
+                  }
+                ]
               }
             ]
           },
-          {"id": "no", "label": "Нет", "facts": []},
-          {"id": "skip", "label": "Не знаю", "facts": []}
+          {
+            "id": "no",
+            "label": "Нет",
+            "facts": []
+          },
+          {
+            "id": "skip",
+            "label": "Не знаю",
+            "facts": []
+          }
         ]
       },
       {
@@ -697,14 +511,969 @@
             "facts": [
               {
                 "predicate": "ИнтересуетсяРобототехникой",
-                "arguments": [{"kind": "constant", "name": "Пользователь"}]
+                "arguments": [
+                  {
+                    "kind": "constant",
+                    "name": "Пользователь"
+                  }
+                ]
               }
             ]
           },
-          {"id": "no", "label": "Нет", "facts": []},
-          {"id": "skip", "label": "Пока не знаю", "facts": []}
+          {
+            "id": "no",
+            "label": "Нет",
+            "facts": []
+          },
+          {
+            "id": "skip",
+            "label": "Пока не знаю",
+            "facts": []
+          }
         ]
       }
     ]
-  }
+  },
+  "formulas": [
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "person"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "predicate": "ИнтересуетсяПрограммированием",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          },
+          "consequent": {
+            "predicate": "СклоненКРазработке",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Интерес к программированию указывает на склонность к разработке программного обеспечения."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "person"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "predicate": "ИнтересуетсяСозданиемПриложений",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          },
+          "consequent": {
+            "predicate": "СклоненКРазработке",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Интерес к созданию сайтов и приложений указывает на склонность к разработке."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "person"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "predicate": "ЛюбитМатематику",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          },
+          "consequent": {
+            "predicate": "МатематическаяСклонность",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Любовь к математике формирует математическую склонность."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "person"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "predicate": "ЛюбитАнализ",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          },
+          "consequent": {
+            "predicate": "АналитическаяСклонность",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Интерес к анализу информации формирует аналитическую склонность."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "person"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "predicate": "ИнтересуетсяПоискомОшибок",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          },
+          "consequent": {
+            "predicate": "СклоненКТестированию",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Интерес к поиску ошибок и проверке программ указывает на склонность к тестированию."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "person"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "predicate": "ВнимателенКДеталям",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          },
+          "consequent": {
+            "predicate": "ПодходитДляТестирования",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Внимание к деталям является важной характеристикой для тестирования."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "person"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "predicate": "ИнтересуетсяБезопасностью",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          },
+          "consequent": {
+            "predicate": "СклоненККибербезопасности",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Интерес к защите информации указывает на склонность к кибербезопасности."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "person"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "predicate": "ИнтересуетсяСетями",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          },
+          "consequent": {
+            "predicate": "СетевыеЗнанияИнтерес",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Интерес к компьютерным сетям поддерживает склонность к кибербезопасности."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "person"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "predicate": "ИнтересуетсяДизайном",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          },
+          "consequent": {
+            "predicate": "ДизайнерскаяСклонность",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Интерес к визуальному оформлению цифровых продуктов указывает на дизайнерскую склонность."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "person"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "predicate": "ИнтересуетсяПоведениеПользователей",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          },
+          "consequent": {
+            "predicate": "ОриентированНаПользователя",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Интерес к поведению пользователей формирует ориентацию на пользовательский опыт."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "person"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "predicate": "ЛюбитАнализ",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "person"
+                  }
+                ]
+              },
+              {
+                "predicate": "ЛюбитРаботатьСДанными",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "person"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "predicate": "СклоненКАнализуДанных",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Умение работать с информацией и искать закономерности указывает на аналитическую направленность."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "person"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "predicate": "МатематическаяСклонность",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "person"
+                  }
+                ]
+              },
+              {
+                "predicate": "СклоненКАнализуДанных",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "person"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "predicate": "ПодходитDataScience",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Математическая склонность и интерес к данным являются основаниями для работы в Data Science."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "person"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "predicate": "СклоненКРазработке",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "person"
+                  }
+                ]
+              },
+              {
+                "predicate": "МатематическаяСклонность",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "person"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "predicate": "ПодходитАлгоритмическаяРазработка",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Интерес к программированию и математическая склонность подходят для разработки алгоритмов."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "person"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "predicate": "СклоненКРазработке",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "person"
+                  }
+                ]
+              },
+              {
+                "predicate": "ИнтересуетсяСозданиемПриложений",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "person"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "predicate": "ПодходитРазработкаПО",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Разработческая склонность и интерес к созданию приложений подходят для профессии разработчика ПО."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "person"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "predicate": "АналитическаяСклонность",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "person"
+                  }
+                ]
+              },
+              {
+                "predicate": "ИнтересуетсяСистемами",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "person"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "predicate": "ПодходитСистемныйАнализ",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Аналитическая склонность и интерес к данным подходят для работы системным аналитиком."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "person"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "predicate": "ИнтересуетсяОбщением",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "person"
+                  }
+                ]
+              },
+              {
+                "predicate": "ЛюбитАнализ",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "person"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "predicate": "ПодходитБизнесАнализ",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Интерес к взаимодействию с людьми и анализу их потребностей подходит для бизнес-анализа."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "person"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "predicate": "УмеетОрганизовывать",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "person"
+                  }
+                ]
+              },
+              {
+                "predicate": "ЛюбитПланирование",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "person"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "predicate": "ПодходитУправлениеПроектами",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Организаторские способности и интерес к планированию подходят для управления проектами."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "person"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "predicate": "ДизайнерскаяСклонность",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "person"
+                  }
+                ]
+              },
+              {
+                "predicate": "ОриентированНаПользователя",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "person"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "predicate": "ПодходитUXUIDesign",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Интерес к дизайну и ориентация на пользователя подходят для UX/UI-дизайна."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "person"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "predicate": "СклоненККибербезопасности",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "person"
+                  }
+                ]
+              },
+              {
+                "predicate": "СетевыеЗнанияИнтерес",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "person"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "predicate": "ПодходитИнформационнаяБезопасность",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Интерес к безопасности и сетевым технологиям подходит для информационной безопасности."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "person"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "predicate": "СклоненКТестированию",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "person"
+                  }
+                ]
+              },
+              {
+                "predicate": "ПодходитДляТестирования",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "person"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "predicate": "ПодходитQA",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Склонность к тестированию и внимательность к деталям подходят для профессии QA-инженера."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "person"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "predicate": "ИнтересуетсяАвтоматизацией",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "person"
+                  }
+                ]
+              },
+              {
+                "predicate": "СклоненКРазработке",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "person"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "predicate": "ПодходитАвтоматизацияТестирования",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Интерес к автоматизации и программированию подходит для автоматизированного тестирования."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "person"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "predicate": "ИнтересуетсяРобототехникой",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "person"
+                  }
+                ]
+              },
+              {
+                "predicate": "СклоненКРазработке",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "person"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "predicate": "ПодходитРобототехника",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Интерес к робототехнике и программированию подходит для разработки роботизированных систем."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "person"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "predicate": "ЛюбитРаботатьСДанными",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "person"
+                  }
+                ]
+              },
+              {
+                "predicate": "АналитическаяСклонность",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "person"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "predicate": "ПодходитАналитикаДанных",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Интерес к большим объёмам информации и поиску закономерностей подходит для аналитики данных."
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "person"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "predicate": "ИнтересуетсяОбщением",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "person"
+                  }
+                ]
+              },
+              {
+                "predicate": "ЛюбитПланирование",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "person"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "predicate": "ПодходитПродуктовоеУправление",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "person"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Интерес к взаимодействию с пользователями и планированию подходит для продуктового управления."
+    }
+  ]
 }
