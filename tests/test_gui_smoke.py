@@ -185,3 +185,70 @@ def test_repository_save_preserves_declared_constants(tmp_path):
     repository.save(kb, path)
     saved = __import__("json").loads(path.read_text(encoding="utf-8"))
     assert saved["constants"] == ["Объект", "Пользователь"]
+
+
+def test_switching_knowledge_base_resets_consultation_page(tmp_path):
+    import json
+
+    app = QApplication.instance() or QApplication([])
+    root = tmp_path
+    data_dir = root / "data"
+    data_dir.mkdir()
+
+    def write_base(filename, name, question_text):
+        data = {
+            "schema_version": 3,
+            "name": name,
+            "constants": ["Пользователь"],
+            "facts": [],
+            "formulas": [],
+            "questionnaire": {
+                "questions": [{
+                    "id": "q1",
+                    "text": question_text,
+                    "fact": {
+                        "predicate": "Проверка",
+                        "arguments": [{"kind": "constant", "name": "Пользователь"}],
+                    },
+                    "answers": [
+                        {"id": "yes", "label": "Да", "value": "true"},
+                        {"id": "no", "label": "Нет", "value": "false"},
+                        {"id": "unknown", "label": "Не знаю", "value": "unknown"},
+                    ],
+                }]
+            },
+        }
+        (data_dir / filename).write_text(
+            json.dumps(data, ensure_ascii=False), encoding="utf-8"
+        )
+
+    write_base("a.json", "Первая база", "Первый вопрос?")
+    write_base("b.json", "Вторая база", "Второй вопрос?")
+
+    window = MainWindow(root)
+    page = window.questionnaire
+    assert page.active_data["name"] == "Первая база"
+
+    page.start_questionnaire()
+    assert page.question_label.text() == "Первый вопрос?"
+    page.answers["q1"] = "yes"
+    page.result_label.setText("Старый результат")
+    page.derived_list.addItem("Старое следствие")
+    page.last_details = ["Старое доказательство"]
+
+    page.base_combo.setCurrentIndex(1)
+
+    assert page.active_data["name"] == "Вторая база"
+    assert page.questions == []
+    assert page.answers == {}
+    assert page.index == 0
+    assert page.group is None
+    assert page.progress.value() == 0
+    assert page.question_label.text() != "Первый вопрос?"
+    assert page.question_action.text() == "Начать анкету"
+    assert page.question_action.isEnabled()
+    assert page.result_label.text() != "Старый результат"
+    assert page.derived_list.count() == 0
+    assert page.last_details == []
+    window.close()
+    app.processEvents()
