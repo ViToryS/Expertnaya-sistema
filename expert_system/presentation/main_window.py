@@ -8,7 +8,7 @@ from PyQt6.QtWidgets import (
     QStackedWidget, QComboBox, QMessageBox, QFileDialog, QPlainTextEdit,
     QDialog, QDialogButtonBox, QSplitter, QListWidget, QListWidgetItem,
     QFormLayout, QInputDialog, QTabWidget, QProgressBar, QRadioButton,
-    QButtonGroup, QScrollArea, QLineEdit, QGroupBox, QLayout, QSizePolicy,
+    QButtonGroup, QLineEdit, QGroupBox, QLayout, QSizePolicy,
     QGraphicsDropShadowEffect
 )
 
@@ -333,19 +333,12 @@ class QuestionnairePage(QWidget):
         page_layout.setContentsMargins(0, 0, 0, 0)
         page_layout.setSpacing(0)
 
-        # The consultation page contains several cards. Keep their full size and
-        # let the page scroll instead of squeezing question text and answer rows.
-        scroll = QScrollArea(self)
-        scroll.setObjectName("ConsultationScroll")
-        scroll.setWidgetResizable(True)
-        scroll.setFrameShape(QFrame.Shape.NoFrame)
-        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-
-        content = QWidget()
-        outer = QVBoxLayout(content)
-        outer.setContentsMargins(42, 34, 42, 34)
-        outer.setSpacing(22)
-        outer.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
+        # The consultation screen is a single fixed-height composition:
+        # no scroll area, compact spacing, and cards that share available space.
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(28, 20, 28, 20)
+        outer.setSpacing(14)
+        outer.setSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
         header = QHBoxLayout()
         titles = QVBoxLayout()
         title = QLabel("Консультация")
@@ -455,8 +448,8 @@ class QuestionnairePage(QWidget):
         result_layout.addWidget(self.derived_list)
         outer.addWidget(self.result_card, 1)
 
-        scroll.setWidget(content)
-        page_layout.addWidget(scroll)
+        # Keep the consultation content inside the visible viewport.
+        page_layout.addLayout(outer)
 
     def refresh(self):
         selected = self.base_combo.currentData()
@@ -1275,12 +1268,12 @@ class MainWindow(QMainWindow):
         self.database_dir = self.root / "data"
         self.database_dir.mkdir(exist_ok=True)
         self.setWindowTitle("Forma — формально-логическая экспертная система")
-        self.setFixedSize(1280, 720)
-        self.setMinimumSize(1080, 720)
         screen = QGuiApplication.primaryScreen().availableGeometry()
+        self.setMinimumSize(900, 600)
+        self.resize(min(1280, screen.width()), min(800, screen.height()))
         self.move(
-            (screen.width() - self.width()) // 2,
-            (screen.height() - self.height()) // 2,
+            screen.x() + (screen.width() - self.width()) // 2,
+            screen.y() + (screen.height() - self.height()) // 2,
         )
         central = QWidget()
         layout = QHBoxLayout(central)
