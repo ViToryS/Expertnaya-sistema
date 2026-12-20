@@ -454,12 +454,12 @@ class ProofGraphView(QGraphicsView):
         edges = []
         sequence = 0
 
-        def add_node(key, kind, title, detail, rank):
+        def add_node(key, kind, title, detail, rank, formula=None):
             nonlocal sequence
             if key in nodes:
                 return
             nodes[key] = {"kind": kind, "title": title, "detail": detail,
-                          "rank": rank, "sequence": sequence}
+                          "formula": formula, "rank": rank, "sequence": sequence}
             sequence += 1
 
         initial_set = set(initial_facts)
@@ -479,27 +479,33 @@ class ProofGraphView(QGraphicsView):
                     detail = "НЕ " + format_formula(evidence.atom)
                     if evidence.source_formula_index is not None:
                         detail += "\nОтрицательное свидетельство из формулы № " + str(evidence.source_formula_index)
-                    add_node(key, "negative", "ОТРИЦАТЕЛЬНОЕ СВИДЕТЕЛЬСТВО", detail, 0)
+                    add_node(
+                        key, "negative", "ОТРИЦАТЕЛЬНОЕ СВИДЕТЕЛЬСТВО",
+                        "", 0, Negation(evidence.atom)
+                    )
                 else:
                     key = ("fact", evidence.atom)
                     source_title = (
                         "ИСХОДНЫЙ ФАКТ" if evidence.atom in initial_set
                         else "ПРОМЕЖУТОЧНОЕ СЛЕДСТВИЕ"
                     )
-                    add_node(key, "source", source_title, format_formula(evidence.atom), 0)
+                    add_node(key, "source", source_title, "", 0, evidence.atom)
                 premise_keys.append(key)
                 premise_ranks.append(nodes[key]["rank"])
 
             base_rank = max(premise_ranks, default=0)
             rule_key = ("rule", step_index)
-            formula_text = format_formula(step.grounded_formula or step.formula)
+            substitution_text = ""
             if step.substitutions:
-                substitution_text = ", ".join(
+                substitution_text = "Подстановка: " + ", ".join(
                     name + " = " + value for name, value in step.substitutions
                 )
-                formula_text += "\nПодстановка: " + substitution_text
-            add_node(rule_key, "rule", "ПРИМЕНЕНИЕ ФОРМУЛЫ № " + str(step.formula_index),
-                     formula_text, base_rank + 1)
+            add_node(
+                rule_key, "rule",
+                "ПРИМЕНЕНИЕ ФОРМУЛЫ № " + str(step.formula_index),
+                substitution_text, base_rank + 1,
+                step.grounded_formula or step.formula
+            )
             for key in premise_keys:
                 edges.append((key, rule_key, nodes[key]["kind"] == "negative"))
 
@@ -509,8 +515,10 @@ class ProofGraphView(QGraphicsView):
                 if step.conclusion not in consumed_facts
                 else "ПОЛУЧЕНО · ШАГ " + str(step_index)
             )
-            add_node(conclusion_key, "derived", conclusion_title,
-                     format_formula(step.conclusion), base_rank + 2)
+            add_node(
+                conclusion_key, "derived", conclusion_title,
+                "", base_rank + 2, step.conclusion
+            )
             edges.append((rule_key, conclusion_key, False))
 
         by_rank = {}
@@ -523,12 +531,19 @@ class ProofGraphView(QGraphicsView):
             y = 34
             for key, node in items:
                 detail = escape(node["detail"]).replace("\n", "<br>")
+                formula_html = (
+                    '<div style="margin-top:8px; color:#f0ecf7;">'
+                    + format_formula_html(node["formula"]) + '</div>'
+                    if node["formula"] is not None else ""
+                )
                 html = (
                     '<div style="font-family:Segoe UI; line-height:1.35;">'
                     '<div style="font-size:10px; font-weight:700; letter-spacing:1px; color:#b9a8e0;">'
                     + escape(node["title"]) + '</div>'
-                    '<div style="margin-top:8px; font-size:13px; color:#f0ecf7;">'
-                    + detail + '</div></div>'
+                    + formula_html
+                    + ('<div style="margin-top:8px; font-size:12px; color:#c9c1d5;">'
+                       + detail + '</div>' if detail else "")
+                    + '</div>'
                 )
                 text_item = QGraphicsTextItem()
                 text_item.setHtml(html)
@@ -728,9 +743,9 @@ class BackwardProofGraphView(QGraphicsView):
                 formula_text = format_formula(node.formula) if node.formula is not None else ""
                 detail = escape(node.detail).replace("\n", "<br>")
                 formula_html = (
-                    '<div style="margin-top:7px; color:#f0ecf7; font-size:13px;">'
-                    + escape(formula_text) + '</div>'
-                    if formula_text else ""
+                    '<div style="margin-top:7px; color:#f0ecf7;">'
+                    + format_formula_html(node.formula) + '</div>'
+                    if node.formula is not None else ""
                 )
                 status = (
                     '<span style="color:#86efac;">ПОДТВЕРЖДЕНО</span>'
