@@ -734,9 +734,28 @@ class QuestionnairePage(QWidget):
             data["formulas"] = formulas
             data.pop("rules", None)
             data["schema_version"] = 3
+
+            # Questionnaire answers are asserted knowledge, so persist them to the
+            # selected database instead of keeping them only in this page's memory.
+            write_data(path, data)
+
             self.active_data = data
             self.active_kb = REPOSITORY.load_data(data)
             self.populate_goals()
+
+            # The editor keeps its own copy of the selected database. Refresh that
+            # copy as well, otherwise opening the Facts tab (or saving the editor)
+            # would show stale data and could overwrite the newly collected facts.
+            editor = self.window.editor
+            if editor.path and editor.path.resolve() == path.resolve():
+                editor.data = data
+                editor._render()
+
+            question_count = len(data.get("questionnaire", {}).get("questions", []))
+            self.progress_label.setText(
+                f"{len(self.active_kb.facts)} фактов · "
+                f"{len(self.active_kb.formulas)} формул · {question_count} вопросов"
+            )
             self.questions = []
             self.question_action.setText("Пройти анкету снова")
             self.question_step.setText("АНКЕТА ЗАВЕРШЕНА")
