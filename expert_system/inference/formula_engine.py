@@ -173,7 +173,10 @@ def formula_conclusions(knowledge_base, positive, negative, domain):
                 for value in domain:
                     inspect(substitute_formula(formula.formula, {formula.variable: value}))
             return
-        if isinstance(formula, Implication):
+        if isinstance(formula, Biconditional):
+            inspect(Implication(formula.left, formula.right))
+            inspect(Implication(formula.right, formula.left))
+        elif isinstance(formula, Implication):
             variables = _free_variables(formula)
             assignments = product(domain, repeat=len(variables)) if variables else [()]
             for values in assignments:
