@@ -67,9 +67,8 @@ class QuestionnaireQuestionDialog(QDialog):
         layout.addWidget(heading)
 
         help_text = QLabel(
-            "Каждый вопрос должен проверять одно конкретное утверждение из базы знаний. "
-            "Ответ «Да» добавит его как положительный факт, «Нет» — как явное отрицание, "
-            "а «Не знаю» оставит утверждение неизвестным."
+            "Ответы задают истинность выбранного утверждения: «Да» — истина, "
+            "«Нет» — отрицание, «Не знаю» — без изменения базы."
         )
         help_text.setObjectName("Muted")
         help_text.setWordWrap(True)
@@ -84,9 +83,8 @@ class QuestionnaireQuestionDialog(QDialog):
         self.fact_group = QGroupBox("Какой факт проверяет вопрос?")
         fact_layout = QVBoxLayout(self.fact_group)
         fact_hint = QLabel(
-            "Выберите предикат, уже используемый в фактах или логических формулах. "
-            "Программа сама определит число аргументов. Ответ на вопрос установит "
-            "истинность выбранного атомарного утверждения."
+            "Предикат должен использоваться в фактах или формулах. "
+            "Число аргументов определяется автоматически."
         )
         fact_hint.setObjectName("Muted")
         fact_hint.setWordWrap(True)
@@ -113,9 +111,9 @@ class QuestionnaireQuestionDialog(QDialog):
         self.answers_group = QGroupBox("Варианты ответа")
         answers_layout = QVBoxLayout(self.answers_group)
         for label, explanation in (
-            ("Да", "Утверждение становится положительным фактом."),
-            ("Нет", "В базу записывается явное отрицание этого факта."),
-            ("Не знаю", "База не изменяется: значение остаётся неизвестным."),
+            ("Да", "Добавить положительный факт."),
+            ("Нет", "Добавить отрицание факта."),
+            ("Не знаю", "Не добавлять свидетельство."),
         ):
             row = QHBoxLayout()
             name = QLabel(label)
