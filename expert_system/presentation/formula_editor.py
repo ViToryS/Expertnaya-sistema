@@ -213,10 +213,7 @@ class FormulaNodeEditor(QWidget):
 
     @staticmethod
     def _dispose_widget(widget):
-        # takeAt() removes the widget from the layout, but it remains a visible
-        # child of the fields container until deferred deletion is processed.
-        # Detach it immediately so a newly built editor cannot overlap it.
-        widget.hide()
+                                widget.hide()
         widget.setParent(None)
         widget.deleteLater()
 
