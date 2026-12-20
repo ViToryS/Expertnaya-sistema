@@ -136,6 +136,8 @@ def evaluate_formula(formula, positive_facts, negative_facts, domain):
             )), positive_facts, negative_facts, domain,
         )
     if isinstance(formula, QuantifiedFormula):
+        if not domain:
+            return UNKNOWN
         values = [
             evaluate_formula(
                 substitute_formula(formula.formula, {formula.variable: value}),
