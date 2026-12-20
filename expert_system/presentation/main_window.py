@@ -2,14 +2,14 @@ import json
 from pathlib import Path
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QColor, QGuiApplication
+from PyQt6.QtGui import QColor, QGuiApplication, QFontMetrics
 from PyQt6.QtWidgets import (
     QMainWindow, QWidget, QHBoxLayout, QVBoxLayout, QFrame, QLabel, QPushButton,
     QStackedWidget, QComboBox, QMessageBox, QFileDialog, QPlainTextEdit,
     QDialog, QDialogButtonBox, QSplitter, QListWidget, QListWidgetItem,
     QFormLayout, QInputDialog, QTabWidget, QProgressBar, QRadioButton,
     QButtonGroup, QLineEdit, QGroupBox, QLayout, QSizePolicy,
-    QGraphicsDropShadowEffect
+    QGraphicsDropShadowEffect, QSize, QRect
 )
 
 from expert_system.infrastructure.json_repository import JsonKnowledgeBaseRepository
@@ -341,16 +341,17 @@ class QuestionnairePage(QWidget):
         outer.setSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
         header = QHBoxLayout()
         titles = QVBoxLayout()
-        title = QLabel("Консультация")
+        title = QLabel("Использование")
         title.setObjectName("PageTitle")
-        subtitle = QLabel("Ответьте на вопросы и получите логический вывод")
+        subtitle = QLabel("Ответьте на вопросы, чтобы получить результат")
         subtitle.setObjectName("Muted")
         titles.addWidget(title)
         titles.addWidget(subtitle)
         header.addLayout(titles, 1)
         self.base_combo = QComboBox()
         self.base_combo.setObjectName("BaseSelector")
-        self.base_combo.setMinimumWidth(300)
+        self.base_combo.setMinimumWidth(250)
+        self.base_combo.setToolTip("Выбрать базу знаний")
         self.base_combo.currentIndexChanged.connect(self.load_selected_base)
         header.addWidget(self.base_combo)
         outer.addLayout(header)
@@ -412,11 +413,11 @@ class QuestionnairePage(QWidget):
         method_box.addWidget(self.method_combo)
         settings.addLayout(method_box, 1)
         goal_box = QVBoxLayout()
-        goal_label = QLabel("Цель доказательства")
-        goal_label.setObjectName("FieldLabel")
+        self.goal_label = QLabel("Цель доказательства")
+        self.goal_label.setObjectName("FieldLabel")
         self.goal_combo = QComboBox()
         self.goal_combo.setObjectName("FieldCombo")
-        goal_box.addWidget(goal_label)
+        goal_box.addWidget(self.goal_label)
         goal_box.addWidget(self.goal_combo)
         settings.addLayout(goal_box, 2)
         outer.addLayout(settings)
@@ -544,10 +545,16 @@ class QuestionnairePage(QWidget):
         if self.active_kb:
             for formula in self.active_kb.formulas:
                 collect(formula)
-        self.goal_combo.setEnabled(self.method_combo.currentData() == "backward")
+        backward = self.method_combo.currentData() == "backward"
+        self.goal_label.setVisible(backward)
+        self.goal_combo.setVisible(backward)
+        self.goal_combo.setEnabled(backward)
 
     def update_goals(self, *_):
-        self.goal_combo.setEnabled(self.method_combo.currentData() == "backward")
+        backward = self.method_combo.currentData() == "backward"
+        self.goal_label.setVisible(backward)
+        self.goal_combo.setVisible(backward)
+        self.goal_combo.setEnabled(backward)
 
     def next_action(self):
         if not self.questions:
@@ -732,7 +739,7 @@ class KnowledgeBasePage(QWidget):
         root.setSpacing(18)
         heading = QHBoxLayout()
         titles = QVBoxLayout()
-        title = QLabel("Конструктор знаний")
+        title = QLabel("Редактирование базы знаний")
         title.setObjectName("PageTitle")
         subtitle = QLabel("Факты, формулы, вопросы и константы")
         subtitle.setObjectName("Muted")
@@ -754,8 +761,11 @@ class KnowledgeBasePage(QWidget):
         split.setHandleWidth(6)
         self.items = QListWidget()
         self.items.setObjectName("DatabaseList")
-        self.items.setMinimumWidth(205)
-        self.items.setMaximumWidth(310)
+        self.items.setMinimumWidth(160)
+        self.items.setMaximumWidth(245)
+        self.items.setWordWrap(True)
+        self.items.setTextElideMode(Qt.TextElideMode.ElideNone)
+        self.items.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.items.currentItemChanged.connect(self.select_database)
         split.addWidget(self.items)
 
@@ -811,7 +821,7 @@ class KnowledgeBasePage(QWidget):
         split.addWidget(right)
         split.setStretchFactor(0, 0)
         split.setStretchFactor(1, 1)
-        split.setSizes([245, 1120])
+        split.setSizes([195, 1170])
         root.addWidget(split, 1)
 
     def _list_panel(self, listing, add, edit, delete):
@@ -843,8 +853,17 @@ class KnowledgeBasePage(QWidget):
         for path in self.window.database_paths():
             try:
                 data = json.loads(path.read_text(encoding="utf-8"))
-                item = QListWidgetItem(data.get("name", path.stem))
+                name = data.get("name", path.stem)
+                item = QListWidgetItem(name)
                 item.setData(Qt.ItemDataRole.UserRole, str(path))
+                metrics = QFontMetrics(self.items.font())
+                text_width = max(110, self.items.maximumWidth() - 42)
+                bounds = metrics.boundingRect(
+                    QRect(0, 0, text_width, 1000),
+                    int(Qt.TextFlag.TextWordWrap),
+                    name,
+                )
+                item.setSizeHint(QSize(text_width, max(54, bounds.height() + 28)))
                 self.items.addItem(item)
                 if str(path) == selected:
                     self.items.setCurrentItem(item)
@@ -1266,10 +1285,10 @@ class MainWindow(QMainWindow):
         self.root = Path(root)
         self.database_dir = self.root / "data"
         self.database_dir.mkdir(exist_ok=True)
-        self.setWindowTitle("Forma — формально-логическая экспертная система")
+        self.setWindowTitle("Экспертная система")
         screen = QGuiApplication.primaryScreen().availableGeometry()
         self.setMinimumSize(900, 600)
-        self.resize(min(1080, screen.width()), min(800, screen.height()*0,9))
+        self.resize(min(1080, screen.width()), min(800, int(screen.height() * 0.9)))
         self.move(
             screen.x() + (screen.width() - self.width()) // 2,
             screen.y() + (screen.height() - self.height()) // 2,
@@ -1278,19 +1297,25 @@ class MainWindow(QMainWindow):
         layout = QHBoxLayout(central)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
-        sidebar = QFrame()
-        sidebar.setObjectName("Sidebar")
-        sidebar.setFixedWidth(258)
-        sidebar.setFixedWidth(240)
-        side = QVBoxLayout(sidebar)
-        side.setContentsMargins(22, 30, 22, 24)
-        brand = QLabel("forma")
+        self.sidebar = QFrame()
+        self.sidebar.setObjectName("Sidebar")
+        self.sidebar.setFixedWidth(248)
+        side = QVBoxLayout(self.sidebar)
+        side.setContentsMargins(14, 18, 14, 18)
+        side.setSpacing(8)
+
+        self.sidebar_toggle = QPushButton("☰")
+        self.sidebar_toggle.setObjectName("SidebarToggle")
+        self.sidebar_toggle.setFixedSize(42, 42)
+        self.sidebar_toggle.setToolTip("Свернуть меню")
+        self.sidebar_toggle.clicked.connect(self.toggle_sidebar)
+        side.addWidget(self.sidebar_toggle, alignment=Qt.AlignmentFlag.AlignLeft)
+
+        brand = QLabel("Экспертная система")
         brand.setObjectName("Brand")
+        brand.setWordWrap(True)
         side.addWidget(brand)
-        caption = QLabel("ЭКСПЕРТНАЯ СИСТЕМА")
-        caption.setObjectName("Eyebrow")
-        side.addWidget(caption)
-        side.addSpacing(36)
+        side.addSpacing(12)
 
         self.stack = QStackedWidget()
         self.questionnaire = QuestionnairePage(self)
@@ -1299,18 +1324,20 @@ class MainWindow(QMainWindow):
         self.stack.addWidget(self.editor)
 
         self.nav = []
-        for label, index in (("◈   Консультация", 0), ("▤   Конструктор знаний", 1)):
-            button = QPushButton(label)
+        self.nav_items = [
+            ("◈", "Использование", 0),
+            ("▤", "Редактирование базы знаний", 1),
+        ]
+        for icon, label, index in self.nav_items:
+            button = QPushButton(f"{icon}   {label}")
             button.setObjectName("NavButton")
             button.setCheckable(True)
+            button.setToolTip(label)
             button.clicked.connect(lambda checked=False, i=index: self.switch_page(i))
             side.addWidget(button)
             self.nav.append(button)
         side.addStretch()
-        footer = QLabel("ЛОГИЧЕСКАЯ СИСТЕМА\nФАКТЫ · ФОРМУЛЫ · ВЫВОД")
-        footer.setObjectName("SidebarFooter")
-        side.addWidget(footer)
-        layout.addWidget(sidebar)
+        layout.addWidget(self.sidebar)
         layout.addWidget(self.stack, 1)
         self.setCentralWidget(central)
         style = self.root / "expert_system" / "presentation" / "style.qss"
@@ -1318,6 +1345,18 @@ class MainWindow(QMainWindow):
             self.setStyleSheet(style.read_text(encoding="utf-8"))
         self.refresh_all()
         self.switch_page(0)
+
+    def toggle_sidebar(self):
+        collapsed = self.sidebar.width() > 100
+        self.sidebar.setFixedWidth(76 if collapsed else 248)
+        self.sidebar_toggle.setToolTip("Развернуть меню" if collapsed else "Свернуть меню")
+        self.sidebar_toggle.setText("☰")
+        self.sidebar_toggle.setFixedWidth(42)
+        self.findChild(QLabel, "Brand").setVisible(not collapsed)
+        for button, (icon, label, _) in zip(self.nav, self.nav_items):
+            button.setText(icon if collapsed else f"{icon}   {label}")
+            button.setToolTip(label)
+            button.setStyleSheet("text-align: center; padding: 12px 4px;" if collapsed else "")
 
     def database_paths(self):
         return sorted(self.database_dir.glob("*.json"))
