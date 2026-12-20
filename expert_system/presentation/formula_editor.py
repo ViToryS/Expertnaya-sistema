@@ -103,10 +103,11 @@ class FormulaNodeEditor(QWidget):
     def __init__(
         self, formula=None, facts=None, constants=None, variables=None,
         on_remove=None, on_changed=None, depth=0, role_label=None, parent=None,
-        root_editor=None, predicates=None,
+        root_editor=None, predicates=None, formulas=None,
     ):
         super().__init__(parent)
         self.facts = list(facts or [])
+        self.formulas = list(formulas or [])
         self.predicates = dict(predicates or {})
         self.constants = list(dict.fromkeys([DEFAULT_USER_CONSTANT] + list(constants or [])))
         self.variables = list(dict.fromkeys(variables or ["x"]))
@@ -443,6 +444,7 @@ class FormulaNodeEditor(QWidget):
             constants=self.constants,
             variables=self.variables,
             predicates=self.predicates,
+            formulas=self.formulas,
             on_remove=self._remove_child if removable else None,
             on_changed=self.on_changed,
             depth=self.depth + 1,
