@@ -134,7 +134,7 @@ class FormulaNodeEditor(QWidget):
                 {"kind": "atom", "predicate": "", "arguments": []},
                 {"kind": "atom", "predicate": "", "arguments": []},
             ]
-            self._build_children(formulas)
+            self._build_children(formulas, removable=True)
             add = QPushButton("＋ Добавить часть выражения")
             add.setObjectName("Secondary")
             add.clicked.connect(lambda: self._add_child())
@@ -249,17 +249,18 @@ class FormulaNodeEditor(QWidget):
                 widget.deleteLater()
                 break
 
-    def _build_children(self, formulas):
+    def _build_children(self, formulas, removable=False):
         for formula in formulas:
-            self._add_child(formula)
+            self._add_child(formula, removable=removable)
 
-    def _add_child(self, formula=None):
+    def _add_child(self, formula=None, removable=True):
         child_holder = QWidget()
         holder_layout = QVBoxLayout(child_holder)
         holder_layout.setContentsMargins(12, 0, 0, 0)
         child = FormulaNodeEditor(
             formula=formula, facts=self.facts, constants=self.constants,
-            variables=self.variables, on_remove=self._remove_child,
+            variables=self.variables,
+            on_remove=self._remove_child if removable else None,
         )
         holder_layout.addWidget(child)
         self.fields_layout.addWidget(child_holder)
