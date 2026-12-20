@@ -200,13 +200,21 @@ class FormulaNodeEditor(QWidget):
             self._build_atom(source or {})
         elif kind in ("forall", "exists"):
             form = QFormLayout()
-            self.variable_edit = QLineEdit()
-            self.variable_edit.setPlaceholderText("Например, x")
-            self.variable_edit.setText(
-                (source or {}).get("variable", {}).get("name", "x")
+            self.variable_combo = QComboBox()
+            variable_name = (source or {}).get("variable", {}).get("name", "x")
+            variable_options = list(self.variables)
+            if variable_name and variable_name not in variable_options:
+                variable_options.append(variable_name)
+            self.variable_combo.setEditable(False)
+            for name in variable_options:
+                self.variable_combo.addItem(name)
+            self.variable_combo.setCurrentIndex(
+                max(0, self.variable_combo.findText(variable_name))
             )
-            self.variable_edit.textChanged.connect(lambda *_: self._notify_changed())
-            form.addRow("Переменная квантора", self.variable_edit)
+            self.variable_combo.currentTextChanged.connect(
+                lambda *_: self._notify_changed()
+            )
+            form.addRow("Переменная квантора", self.variable_combo)
             self.fields_layout.addLayout(form)
             self._build_children(
                 [((source or {}).get("formula") or {
@@ -401,9 +409,9 @@ class FormulaNodeEditor(QWidget):
 
         child_values = [child.to_dict() for _, child in self.children]
         if kind in ("forall", "exists"):
-            variable = self.variable_edit.text().strip()
+            variable = self.variable_combo.currentText().strip()
             if not variable:
-                raise ValueError("Укажите переменную квантора.")
+                raise ValueError("Выберите переменную квантора.")
             return {
                 "kind": kind, "variable": {"kind": "variable", "name": variable},
                 "formula": child_values[0],
