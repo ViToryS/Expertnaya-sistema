@@ -5,14 +5,14 @@ from expert_system.domain.formulas import Atom, Formula
 
 @dataclass(frozen=True)
 class Fact:
-    """An asserted ground atomic formula."""
+    """Атомарная формула без переменных, зафиксированная как истинная."""
     atom: Atom
     source: str = "user"
 
 
 @dataclass
 class KnowledgeBase:
-    """A first-order knowledge base: ground facts and logical formulas only."""
+    """База знаний первого порядка: факты без переменных и логические формулы."""
     name: str
     facts: set = field(default_factory=set)
     description: str = ""
