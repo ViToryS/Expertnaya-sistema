@@ -15,7 +15,7 @@ from PyQt6.QtWidgets import (
 from expert_system.infrastructure.json_repository import JsonKnowledgeBaseRepository
 from expert_system.inference.forward_chaining import ForwardChainingStrategy
 from expert_system.inference.backward_chaining import BackwardChainingStrategy
-from expert_system.inference.formatting import format_formula, format_formula_pretty
+from expert_system.inference.formatting import format_formula, format_formula_html
 from expert_system.domain.formulas import (
     Atom, Negation, Conjunction, Disjunction, Implication, Biconditional,
     QuantifiedFormula,
@@ -71,6 +71,38 @@ class DatabaseListWidget(QListWidget):
     def resizeEvent(self, event):
         super().resizeEvent(event)
         self.doItemsLayout()
+
+
+class FormulaListWidget(QListWidget):
+    """Render formulas as compact, colored rich-text cards with responsive wrapping."""
+
+    def add_formula_html(self, html):
+        item = QListWidgetItem()
+        label = QLabel()
+        label.setObjectName("FormulaDisplay")
+        label.setTextFormat(Qt.TextFormat.RichText)
+        label.setWordWrap(True)
+        label.setMargin(0)
+        label.setText(html)
+        self.addItem(item)
+        self.setItemWidget(item, label)
+        self.refresh_item_sizes()
+
+    def refresh_item_sizes(self):
+        width = max(140, self.viewport().width() - 20)
+        for index in range(self.count()):
+            item = self.item(index)
+            label = self.itemWidget(item)
+            if label is None:
+                continue
+            label.setFixedWidth(width - 12)
+            label.updateGeometry()
+            item.setSizeHint(QSize(width, max(48, label.sizeHint().height() + 20)))
+        self.doItemsLayout()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.refresh_item_sizes()
 
 
 class ClickableAnswerLabel(QLabel):
@@ -876,7 +908,7 @@ class KnowledgeBasePage(QWidget):
         self.predicate_list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.predicate_list.setVerticalScrollMode(QListWidget.ScrollMode.ScrollPerPixel)
         self.predicate_list.setSpacing(5)
-        self.formula_list = QListWidget()
+        self.formula_list = FormulaListWidget()
         self.formula_list.setObjectName("FormulaList")
         self.formula_list.setWordWrap(True)
         self.formula_list.setTextElideMode(Qt.TextElideMode.ElideNone)
@@ -1027,7 +1059,7 @@ class KnowledgeBasePage(QWidget):
         for item in self.data.get("formulas", []):
             try:
                 formula = REPOSITORY.formula_from_dict(item.get("formula", item))
-                self.formula_list.addItem(format_formula_pretty(formula))
+                self.formula_list.add_formula_html(format_formula_html(formula))
             except Exception:
                 self.formula_list.addItem("Некорректная формула")
         questions = self.data.get("questionnaire", {}).get("questions", [])
