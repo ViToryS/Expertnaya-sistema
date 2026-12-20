@@ -13,6 +13,7 @@ from expert_system.infrastructure.json_repository import JsonKnowledgeBaseReposi
 from expert_system.inference.forward_chaining import ForwardChainingStrategy
 from expert_system.inference.backward_chaining import BackwardChainingStrategy
 from expert_system.inference.formatting import format_formula
+from expert_system.domain.formulas import Atom, Conjunction, Disjunction, Implication, QuantifiedFormula
 
 
 METHODS = {
@@ -186,9 +187,30 @@ class QuestionnairePage(QWidget):
             if key not in seen:
                 self.goal_combo.addItem(result_text(goal), goal)
                 seen.add(key)
+        def add_goal(atom):
+            key = repr(atom)
+            if key not in seen:
+                self.goal_combo.addItem(result_text(atom), atom)
+                seen.add(key)
+
+        def collect_consequent(formula):
+            if isinstance(formula, Atom):
+                add_goal(formula)
+            elif isinstance(formula, (Conjunction, Disjunction)):
+                for child in formula.formulas:
+                    collect_consequent(child)
+
+        def inspect_formula(formula):
+            if isinstance(formula, QuantifiedFormula):
+                inspect_formula(formula.formula)
+            elif isinstance(formula, Implication):
+                collect_consequent(formula.consequent)
+            elif isinstance(formula, Conjunction):
+                for child in formula.formulas:
+                    inspect_formula(child)
+
         for formula in self.active_kb.formulas:
-            # Формулы могут не быть атомами; цель в интерфейсе выбирается из атомарных заключений правил.
-            continue
+            inspect_formula(formula)
         self.update_method_help()
 
     def update_method_help(self, *_):
