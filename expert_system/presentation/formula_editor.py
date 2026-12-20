@@ -357,6 +357,7 @@ class FormulaNodeEditor(QWidget):
 
         preset = QComboBox()
         preset.addItem("Выбрать предикат из базы…", None)
+        self.predicate_template_combo = preset
         for atom in _atom_templates(self.facts, self.formulas):
             try:
                 caption = format_formula(REPOSITORY.atom_from_dict(atom))
