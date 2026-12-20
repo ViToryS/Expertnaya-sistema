@@ -98,8 +98,8 @@ class FactDialog(QDialog):
         heading.setObjectName("DialogTitle")
         layout.addWidget(heading)
         help_text = QLabel(
-            "Предикат обозначает свойство или отношение, например «Возраст». "
-            "Аргументы — константы из раздела «Константы». Например, Возраст(A)."
+            "Факт задаётся предикатом и конкретными константами. "
+            "Например: Возраст(Анна)."
         )
         help_text.setObjectName("Muted")
         help_text.setWordWrap(True)
@@ -232,8 +232,7 @@ class FormulaDialog(QDialog):
         title.setObjectName("DialogTitle")
         layout.addWidget(title)
         hint = QLabel(
-            "Формула задаётся деревом логического выражения. Поддерживаются atom, not, and, or, "
-            "implies, iff, forall и exists. Переменные и константы задаются в arguments."
+            "Формула задаётся в формате JSON. Для визуального редактирования используйте конструктор формул."
         )
         hint.setObjectName("Muted")
         hint.setWordWrap(True)
@@ -313,7 +312,7 @@ class DerivationDialog(QDialog):
         layout.addWidget(heading)
         body = QPlainTextEdit()
         body.setReadOnly(True)
-        body.setPlainText("\\n".join(lines))
+        body.setPlainText("\n".join(lines))
         layout.addWidget(body, 1)
         close = QPushButton("Закрыть")
         close.setObjectName("Primary")
@@ -449,7 +448,7 @@ class QuestionnairePage(QWidget):
         self.details_button.clicked.connect(self.show_details)
         result_header.addWidget(self.details_button)
         result_layout.addLayout(result_header)
-        self.result_label = QLabel("Здесь появится результат работы механизма вывода.")
+        self.result_label = QLabel("Результат появится после запуска вывода.")
         self.result_label.setObjectName("ResultText")
         self.result_label.setWordWrap(True)
         result_layout.addWidget(self.result_label)
@@ -499,7 +498,7 @@ class QuestionnairePage(QWidget):
         self.method_combo.setCurrentIndex(0)
         self.goal_combo.clear()
         self.goal_combo.setEnabled(False)
-        self.result_label.setText("Здесь появится результат работы механизма вывода.")
+        self.result_label.setText("Результат появится после запуска вывода.")
         self.derived_list.clear()
         self.details_button.setEnabled(False)
 
