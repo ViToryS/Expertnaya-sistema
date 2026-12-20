@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from PyQt6.QtCore import Qt, QSize, QRect
+from PyQt6.QtCore import Qt, QSize, QRect, pyqtSignal
 from PyQt6.QtGui import QColor, QGuiApplication, QFontMetrics
 from PyQt6.QtWidgets import (
     QMainWindow, QWidget, QHBoxLayout, QVBoxLayout, QFrame, QLabel, QPushButton,
@@ -9,7 +9,7 @@ from PyQt6.QtWidgets import (
     QDialog, QDialogButtonBox, QSplitter, QListWidget, QListWidgetItem,
     QFormLayout, QInputDialog, QTabWidget, QProgressBar, QRadioButton,
     QButtonGroup, QLineEdit, QGroupBox, QLayout, QSizePolicy,
-    QGraphicsDropShadowEffect
+    QGraphicsDropShadowEffect, QStyledItemDelegate, QStyleOptionViewItem
 )
 
 from expert_system.infrastructure.json_repository import JsonKnowledgeBaseRepository
@@ -41,6 +41,93 @@ def write_data(path, data):
 def apply_surface_shadow(widget, blur=34, opacity=72, y_offset=10):
     # Keep surfaces crisp; stacked Qt drop shadows caused visual noise and clipping.
     widget.setGraphicsEffect(None)
+
+
+class WrappedTextItemDelegate(QStyledItemDelegate):
+    """Calculate list-row height from its real available width."""
+
+    def initStyleOption(self, option, index):
+        super().initStyleOption(option, index)
+        option.features |= QStyleOptionViewItem.ViewItemFeature.WrapText
+        option.textElideMode = Qt.TextElideMode.ElideNone
+
+    def sizeHint(self, option, index):
+        self.initStyleOption(option, index)
+        row_width = option.rect.width()
+        if row_width <= 0 and option.widget is not None:
+            row_width = option.widget.viewport().width()
+        text_width = max(72, row_width - 42)
+        bounds = QFontMetrics(option.font).boundingRect(
+            QRect(0, 0, text_width, 2000),
+            int(Qt.TextFlag.TextWordWrap),
+            option.text,
+        )
+        return QSize(row_width, max(58, bounds.height() + 34))
+
+
+class DatabaseListWidget(QListWidget):
+    """Recalculate wrapped row geometry whenever the list changes width."""
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.doItemsLayout()
+
+
+class ClickableAnswerLabel(QLabel):
+    clicked = pyqtSignal()
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.clicked.emit()
+        super().mousePressEvent(event)
+
+
+class AnswerOptionCard(QFrame):
+    """Equal-width answer card with a wrapping label and a real radio control."""
+
+    def __init__(self, answer, group, parent=None):
+        super().__init__(parent)
+        self.setObjectName("AnswerOptionCard")
+        self.setProperty("selected", False)
+        self.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
+        )
+        self.setMinimumHeight(64)
+
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(13, 10, 13, 10)
+        layout.setSpacing(9)
+
+        self.radio = QRadioButton()
+        self.radio.setObjectName("AnswerIndicator")
+        self.radio.setFixedSize(20, 20)
+        self.radio.setCursor(Qt.CursorShape.PointingHandCursor)
+        group.addButton(self.radio)
+
+        self.label = ClickableAnswerLabel(answer.get("label", "Ответ"))
+        self.label.setObjectName("AnswerOptionText")
+        self.label.setWordWrap(True)
+        self.label.setMinimumWidth(0)
+        self.label.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
+        )
+        self.label.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.label.clicked.connect(self.radio.click)
+        self.radio.toggled.connect(self._set_selected)
+
+        layout.addWidget(self.radio, 0, Qt.AlignmentFlag.AlignVCenter)
+        layout.addWidget(self.label, 1)
+
+    def _set_selected(self, selected):
+        self.setProperty("selected", selected)
+        self.style().unpolish(self)
+        self.style().polish(self)
+        self.update()
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.radio.click()
+        super().mousePressEvent(event)
 
 
 class JsonEditorDialog(QDialog):
@@ -381,9 +468,9 @@ class QuestionnairePage(QWidget):
         self.question_label.setWordWrap(True)
         qlayout.addWidget(self.question_label)
         self.answers_widget = QWidget()
-        self.answers_layout = QVBoxLayout(self.answers_widget)
+        self.answers_layout = QHBoxLayout(self.answers_widget)
         self.answers_layout.setContentsMargins(0, 0, 0, 0)
-        self.answers_layout.setSpacing(8)
+        self.answers_layout.setSpacing(12)
         qlayout.addWidget(self.answers_widget)
         actions = QHBoxLayout()
         self.question_action = QPushButton("Начать анкету")
@@ -593,20 +680,10 @@ class QuestionnairePage(QWidget):
         self._clear_answers()
         self.group = QButtonGroup(self)
         answer_options = question.get("answers", [])
-        self.answers_layout.setSpacing(10)
-        self.answers_widget.setMinimumHeight(
-            len(answer_options) * 68 + max(0, len(answer_options) - 1) * 10
-        )
         for answer in answer_options:
-            radio = QRadioButton(answer.get("label", "Ответ"))
-            radio.setProperty("answer_id", answer.get("id"))
-            radio.setObjectName("AnswerOption")
-            radio.setMinimumHeight(68)
-            radio.setSizePolicy(
-                QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
-            )
-            self.group.addButton(radio)
-            self.answers_layout.addWidget(radio)
+            card = AnswerOptionCard(answer, self.group, self.answers_widget)
+            card.radio.setProperty("answer_id", answer.get("id"))
+            self.answers_layout.addWidget(card, 1)
         self.question_action.setText("Следующий вопрос" if self.index < len(self.questions) - 1 else "Завершить анкету")
 
     def _clear_answers(self):
@@ -764,13 +841,14 @@ class KnowledgeBasePage(QWidget):
         split = QSplitter()
         split.setObjectName("EditorSplit")
         split.setHandleWidth(6)
-        self.items = QListWidget()
+        self.items = DatabaseListWidget()
         self.items.setObjectName("DatabaseList")
-        self.items.setMinimumWidth(160)
-        self.items.setMaximumWidth(245)
+        self.items.setMinimumWidth(180)
+        self.items.setMaximumWidth(230)
         self.items.setWordWrap(True)
         self.items.setTextElideMode(Qt.TextElideMode.ElideNone)
         self.items.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.items.setItemDelegate(WrappedTextItemDelegate(self.items))
         self.items.currentItemChanged.connect(self.select_database)
         split.addWidget(self.items)
 
@@ -826,7 +904,7 @@ class KnowledgeBasePage(QWidget):
         split.addWidget(right)
         split.setStretchFactor(0, 0)
         split.setStretchFactor(1, 1)
-        split.setSizes([195, 1170])
+        split.setSizes([205, 1170])
         root.addWidget(split, 1)
 
     def _list_panel(self, listing, add, edit, delete):
@@ -859,31 +937,9 @@ class KnowledgeBasePage(QWidget):
             try:
                 data = json.loads(path.read_text(encoding="utf-8"))
                 name = data.get("name", path.stem)
-                item = QListWidgetItem()
+                item = QListWidgetItem(name)
                 item.setData(Qt.ItemDataRole.UserRole, str(path))
-                metrics = QFontMetrics(self.items.font())
-                list_width = min(self.items.maximumWidth(), 195)
-                text_width = max(90, list_width - 24)
-                bounds = metrics.boundingRect(
-                    QRect(0, 0, text_width, 1000),
-                    int(Qt.TextFlag.TextWordWrap),
-                    name,
-                )
-                label = QLabel(name)
-                label.setWordWrap(True)
-                label.setAlignment(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft)
-                label.setContentsMargins(10, 8, 10, 8)
-                label.setMinimumWidth(0)
-                label.setSizePolicy(
-                    QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
-                )
-                label.setStyleSheet("background: transparent; border: none;")
-                item.setSizeHint(QSize(
-                    list_width,
-                    max(54, bounds.height() + 16),
-                ))
                 self.items.addItem(item)
-                self.items.setItemWidget(item, label)
                 if str(path) == selected:
                     self.items.setCurrentItem(item)
             except Exception:
