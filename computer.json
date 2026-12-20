@@ -1,16 +1,278 @@
 {
-    "name": "Выбор компьютерной техники",
-    "facts": [
-        "ХочетИграть(User1)",
-        "РаботаетСГрафикой(User1)",
-        "ВысокийБюджет(User1)",
-        "ХочетРаботать(User2)",
-        "ВысокийБюджет(User2)"
-    ],
-    "rules": [
-        "ХочетИграть(?x) & ВысокийБюджет(?x) -> Подходит(?x,ИгровойПК)",
-        "РаботаетСГрафикой(?x) -> Требуется(?x,ДискретнаяВидеокарта)",
-        "Подходит(?x,ИгровойПК) & Требуется(?x,ДискретнаяВидеокарта) -> Рекомендовать(?x,ИгровойПК)",
-        "ХочетРаботать(?x) & ВысокийБюджет(?x) -> Подходит(?x,РабочаяСтанция)"
-    ]
+  "schema_version": 3,
+  "name": "Выбор компьютерной техники",
+  "description": "Демонстрационная база выбора компьютерной техники. Знания представлены атомарными фактами и формулами логики предикатов первого порядка.",
+  "facts": [
+    {
+      "atom": {
+        "kind": "atom",
+        "predicate": "ХочетИграть",
+        "arguments": [
+          {
+            "kind": "constant",
+            "name": "User1"
+          }
+        ]
+      },
+      "source": "user"
+    },
+    {
+      "atom": {
+        "kind": "atom",
+        "predicate": "РаботаетСГрафикой",
+        "arguments": [
+          {
+            "kind": "constant",
+            "name": "User1"
+          }
+        ]
+      },
+      "source": "user"
+    },
+    {
+      "atom": {
+        "kind": "atom",
+        "predicate": "ВысокийБюджет",
+        "arguments": [
+          {
+            "kind": "constant",
+            "name": "User1"
+          }
+        ]
+      },
+      "source": "user"
+    },
+    {
+      "atom": {
+        "kind": "atom",
+        "predicate": "ХочетРаботать",
+        "arguments": [
+          {
+            "kind": "constant",
+            "name": "User2"
+          }
+        ]
+      },
+      "source": "user"
+    },
+    {
+      "atom": {
+        "kind": "atom",
+        "predicate": "ВысокийБюджет",
+        "arguments": [
+          {
+            "kind": "constant",
+            "name": "User2"
+          }
+        ]
+      },
+      "source": "user"
+    }
+  ],
+  "formulas": [
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "ХочетИграть",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "ВысокийБюджет",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "Подходит",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              },
+              {
+                "kind": "constant",
+                "name": "ИгровойПК"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Импортированная формула 1"
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "atom",
+            "predicate": "РаботаетСГрафикой",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "Требуется",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              },
+              {
+                "kind": "constant",
+                "name": "ДискретнаяВидеокарта"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Импортированная формула 2"
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "Подходит",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  },
+                  {
+                    "kind": "constant",
+                    "name": "ИгровойПК"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "Требуется",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  },
+                  {
+                    "kind": "constant",
+                    "name": "ДискретнаяВидеокарта"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "Рекомендовать",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              },
+              {
+                "kind": "constant",
+                "name": "ИгровойПК"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Импортированная формула 3"
+    },
+    {
+      "formula": {
+        "kind": "forall",
+        "variable": {
+          "kind": "variable",
+          "name": "x"
+        },
+        "formula": {
+          "kind": "implies",
+          "antecedent": {
+            "kind": "and",
+            "formulas": [
+              {
+                "kind": "atom",
+                "predicate": "ХочетРаботать",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              },
+              {
+                "kind": "atom",
+                "predicate": "ВысокийБюджет",
+                "arguments": [
+                  {
+                    "kind": "variable",
+                    "name": "x"
+                  }
+                ]
+              }
+            ]
+          },
+          "consequent": {
+            "kind": "atom",
+            "predicate": "Подходит",
+            "arguments": [
+              {
+                "kind": "variable",
+                "name": "x"
+              },
+              {
+                "kind": "constant",
+                "name": "РабочаяСтанция"
+              }
+            ]
+          }
+        }
+      },
+      "description": "Импортированная формула 4"
+    }
+  ],
+  "questionnaire": {
+    "questions": []
+  }
 }
