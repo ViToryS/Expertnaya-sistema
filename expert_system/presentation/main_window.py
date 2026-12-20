@@ -1269,7 +1269,7 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("Forma — формально-логическая экспертная система")
         screen = QGuiApplication.primaryScreen().availableGeometry()
         self.setMinimumSize(900, 600)
-        self.resize(min(1280, screen.width()), min(800, screen.height()))
+        self.resize(min(1080, screen.width()), min(800, screen.height()*0,9))
         self.move(
             screen.x() + (screen.width() - self.width()) // 2,
             screen.y() + (screen.height() - self.height()) // 2,
