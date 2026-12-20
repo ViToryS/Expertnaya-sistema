@@ -76,15 +76,9 @@ class BackwardChainingStrategy:
                 if ok:
                     return True, used, substitutions
             return False, [], []
-        if isinstance(formula, Implication):
-            antecedent = self._prove_formula(kb, formula.antecedent, positive, negative, domain, depth + 1, ancestors)
-            if not antecedent[0]:
-                return True, antecedent[1], antecedent[2]
-            return self._prove_formula(kb, formula.consequent, positive, negative, domain, depth + 1, ancestors)
-        if isinstance(formula, Biconditional):
-            left = self._prove_formula(kb, formula.left, positive, negative, domain, depth + 1, ancestors)
-            right = self._prove_formula(kb, formula.right, positive, negative, domain, depth + 1, ancestors)
-            return left[0] == right[0], left[1] + right[1], left[2] + right[2]
+        if isinstance(formula, (Implication, Biconditional)):
+            value = evaluate_formula(formula, positive, negative, domain)
+            return value is True, [], []
         if isinstance(formula, QuantifiedFormula):
             if formula.quantifier == Quantifier.UNIVERSAL:
                 used, substitutions = [], []
