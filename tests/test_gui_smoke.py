@@ -79,3 +79,54 @@ def test_formula_builder_round_trips_quantifiers_and_connectives():
     assert dialog.root_node.children[0][1].kind_combo.currentData() == "implies"
     dialog.close()
     app.processEvents()
+
+
+
+def test_questionnaire_editor_builds_tri_state_fact_question():
+    from expert_system.presentation.questionnaire_editor import QuestionnaireQuestionDialog
+
+    app = QApplication.instance() or QApplication([])
+    dialog = QuestionnaireQuestionDialog(constants=["A"])
+    dialog.text_edit.setText("Вам исполнилось 30 лет?")
+    dialog.predicate_edit.setText("Совершеннолетний")
+    dialog._add_argument("A")
+
+    question = dialog.question_data()
+    assert question["text"] == "Вам исполнилось 30 лет?"
+    assert question["fact"] == {
+        "predicate": "Совершеннолетний",
+        "arguments": [{"kind": "constant", "name": "A"}],
+    }
+    assert [answer["value"] for answer in question["answers"]] == [
+        "true", "false", "unknown"
+    ]
+    assert [answer["label"] for answer in question["answers"]] == [
+        "Да", "Нет", "Не знаю"
+    ]
+    dialog.close()
+    app.processEvents()
+
+
+def test_questionnaire_editor_preserves_question_id_when_editing():
+    from expert_system.presentation.questionnaire_editor import QuestionnaireQuestionDialog
+
+    app = QApplication.instance() or QApplication([])
+    question = {
+        "id": "q_existing",
+        "text": "Вам исполнилось 30 лет?",
+        "fact": {
+            "predicate": "Совершеннолетний",
+            "arguments": [{"kind": "constant", "name": "A"}],
+        },
+        "answers": [
+            {"id": "yes", "label": "Да", "value": "true"},
+            {"id": "no", "label": "Нет", "value": "false"},
+            {"id": "unknown", "label": "Не знаю", "value": "unknown"},
+        ],
+    }
+    dialog = QuestionnaireQuestionDialog(
+        question, constants=["A"], existing_ids=["q_existing"]
+    )
+    assert dialog.question_data()["id"] == "q_existing"
+    dialog.close()
+    app.processEvents()
