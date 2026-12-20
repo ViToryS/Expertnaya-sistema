@@ -211,23 +211,37 @@ class FormulaNodeEditor(QWidget):
         self._apply_accent()
         self._notify_changed()
 
+    @staticmethod
+    def _dispose_widget(widget):
+        # takeAt() removes the widget from the layout, but it remains a visible
+        # child of the fields container until deferred deletion is processed.
+        # Detach it immediately so a newly built editor cannot overlap it.
+        widget.hide()
+        widget.setParent(None)
+        widget.deleteLater()
+
     def _clear_fields(self):
         while self.fields_layout.count():
             item = self.fields_layout.takeAt(0)
             widget = item.widget()
-            if widget:
-                widget.deleteLater()
-            elif item.layout():
-                self._clear_layout(item.layout())
+            nested_layout = item.layout()
+            if widget is not None:
+                self._dispose_widget(widget)
+            elif nested_layout is not None:
+                self._clear_layout(nested_layout)
+                nested_layout.deleteLater()
         self.children = []
 
     def _clear_layout(self, layout):
         while layout.count():
             item = layout.takeAt(0)
-            if item.widget():
-                item.widget().deleteLater()
-            elif item.layout():
-                self._clear_layout(item.layout())
+            widget = item.widget()
+            nested_layout = item.layout()
+            if widget is not None:
+                self._dispose_widget(widget)
+            elif nested_layout is not None:
+                self._clear_layout(nested_layout)
+                nested_layout.deleteLater()
 
     def _build_fields(self, source):
         self._building = True
