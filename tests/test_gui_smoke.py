@@ -651,7 +651,7 @@ def test_forward_proof_graph_dialog_renders_a_complete_chain():
     assert dialog.graph.graph_scene.items()
     assert dialog.graph.graph_scene.itemsBoundingRect().isValid()
 
-            text_items = [
+    text_items = [
         child
         for item in dialog.graph.graph_scene.items()
         for child in item.childItems()
