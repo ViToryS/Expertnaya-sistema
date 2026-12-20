@@ -55,6 +55,9 @@ class QuestionnaireQuestionDialog(QDialog):
         self.argument_rows = []
 
         question = question or {}
+        self._question_id = question.get("id")
+        if self._question_id:
+            self.existing_ids.discard(self._question_id)
         self.setObjectName("QuestionnaireQuestionDialog")
         layout = QVBoxLayout(self)
         heading = QLabel("Настройка вопроса")
