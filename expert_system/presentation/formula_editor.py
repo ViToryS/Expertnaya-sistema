@@ -58,6 +58,45 @@ def _atom_predicates(facts):
     return result
 
 
+def _atom_templates(facts=None, formulas=None):
+    """Collect unique atom templates from facts and every nested formula."""
+    result = []
+    seen = set()
+
+    def add(atom):
+        if not isinstance(atom, dict) or not atom.get("predicate"):
+            return
+        key = (
+            atom["predicate"],
+            tuple(
+                (term.get("kind"), term.get("name"))
+                for term in atom.get("arguments", [])
+                if isinstance(term, dict)
+            ),
+        )
+        if key not in seen:
+            seen.add(key)
+            result.append(atom)
+
+    for item in facts or []:
+        add(item.get("atom", item) if isinstance(item, dict) else None)
+
+    def visit(node):
+        if isinstance(node, dict):
+            if node.get("kind") == "atom":
+                add(node)
+                return
+            for value in node.values():
+                visit(value)
+        elif isinstance(node, list):
+            for value in node:
+                visit(value)
+
+    for item in formulas or []:
+        visit(item.get("formula", item) if isinstance(item, dict) else item)
+    return result
+
+
 class FormulaNodeEditor(QWidget):
     """Рекурсивный визуальный редактор одного узла формулы с цветовой иерархией."""
 
@@ -316,16 +355,15 @@ class FormulaNodeEditor(QWidget):
         self.fields_layout.addLayout(form)
 
         preset = QComboBox()
-        preset.addItem("Выбрать существующий факт как шаблон…", None)
-        for item in self.facts:
-            atom = item.get("atom", item)
+        preset.addItem("Выбрать предикат из базы…", None)
+        for atom in _atom_templates(self.facts, self.formulas):
             try:
                 caption = format_formula(REPOSITORY.atom_from_dict(atom))
             except Exception:
                 caption = atom.get("predicate", "Факт")
             preset.addItem(caption, atom)
         preset.currentIndexChanged.connect(
-            lambda index: self._apply_fact_preset(preset.itemData(index))
+            lambda index: self._apply_predicate_template(preset.itemData(index))
         )
         self.fields_layout.addWidget(preset)
 
@@ -342,7 +380,7 @@ class FormulaNodeEditor(QWidget):
         add_argument.clicked.connect(lambda: self._add_argument())
         self.fields_layout.addWidget(add_argument, alignment=Qt.AlignmentFlag.AlignLeft)
 
-    def _apply_fact_preset(self, atom):
+    def _apply_predicate_template(self, atom):
         if not atom:
             return
         self.predicate_combo.setEditText(atom.get("predicate", ""))
@@ -465,12 +503,14 @@ class FormulaBuilderDialog(QDialog):
     """Конструктор формулы с живым цветным предпросмотром и цветовой иерархией узлов."""
 
     def __init__(
-        self, formula=None, facts=None, constants=None, parent=None, predicates=None
+        self, formula=None, facts=None, constants=None, parent=None, predicates=None,
+        formulas=None,
     ):
         super().__init__(parent)
         self.setWindowTitle("Конструктор логической формулы")
         self.resize(980, 820)
         self.facts = list(facts or [])
+        self.formulas = list(formulas or [])
         self.constants = list(dict.fromkeys(constants or []))
         self.predicates = dict(predicates or {})
 
@@ -511,6 +551,7 @@ class FormulaBuilderDialog(QDialog):
             facts=self.facts,
             constants=self.constants,
             predicates=self.predicates,
+            formulas=self.formulas,
             on_changed=self._schedule_preview,
             depth=0,
         )
