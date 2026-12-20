@@ -869,8 +869,13 @@ class KnowledgeBasePage(QWidget):
 
         self.tabs = QTabWidget()
         self.tabs.setObjectName("EditorTabs")
-        self.fact_list = QListWidget()
-        self.fact_list.setObjectName("FactList")
+        self.predicate_list = QListWidget()
+        self.predicate_list.setObjectName("PredicateList")
+        self.predicate_list.setWordWrap(True)
+        self.predicate_list.setTextElideMode(Qt.TextElideMode.ElideNone)
+        self.predicate_list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.predicate_list.setVerticalScrollMode(QListWidget.ScrollMode.ScrollPerPixel)
+        self.predicate_list.setSpacing(5)
         self.formula_list = QListWidget()
         self.formula_list.setObjectName("FormulaList")
         self.formula_list.setWordWrap(True)
@@ -882,7 +887,7 @@ class KnowledgeBasePage(QWidget):
         self.question_list.setObjectName("QuestionList")
         self.constant_list = QListWidget()
         self.constant_list.setObjectName("ConstantList")
-        self.tabs.addTab(self._list_panel(self.fact_list, self.add_fact, self.edit_fact, self.delete_fact), "Предикаты")
+        self.tabs.addTab(self._predicate_catalog_panel(), "Предикаты")
         self.tabs.addTab(self._list_panel(self.formula_list, self.add_formula, self.edit_formula, self.delete_formula), "Формулы")
         self.tabs.addTab(self._list_panel(self.question_list, self.add_question, self.edit_question, self.delete_question), "Анкета")
         self.tabs.addTab(self._list_panel(self.constant_list, self.add_constant, self.edit_constant, self.delete_constant), "Константы")
@@ -906,6 +911,21 @@ class KnowledgeBasePage(QWidget):
         split.setStretchFactor(1, 1)
         split.setSizes([205, 1170])
         root.addWidget(split, 1)
+
+    def _predicate_catalog_panel(self):
+        """Read-only catalogue derived from every atom used by the knowledge base."""
+        panel = QWidget()
+        layout = QVBoxLayout(panel)
+        layout.setContentsMargins(8, 14, 8, 8)
+        hint = QLabel(
+            "Каталог формируется автоматически по формулам, исходным фактам "
+            "и вопросам анкеты. Арность показывает количество аргументов предиката."
+        )
+        hint.setObjectName("Muted")
+        hint.setWordWrap(True)
+        layout.addWidget(hint)
+        layout.addWidget(self.predicate_list, 1)
+        return panel
 
     def _list_panel(self, listing, add, edit, delete):
         panel = QWidget()
@@ -969,7 +989,7 @@ class KnowledgeBasePage(QWidget):
             QMessageBox.warning(self, "Ошибка базы", str(error))
 
     def _render(self):
-        self.fact_list.clear()
+        self.predicate_list.clear()
         self.formula_list.clear()
         self.question_list.clear()
         self.constant_list.clear()
@@ -979,11 +999,22 @@ class KnowledgeBasePage(QWidget):
             return
         self.db_title.setText(self.data.get("name", "Без названия"))
         self.db_description.setText(self.data.get("description", "Описание не задано."))
-        for item in self.data.get("facts", []):
-            try:
-                self.fact_list.addItem(atom_text(item["atom"]))
-            except Exception:
-                self.fact_list.addItem("Некорректный факт")
+        catalog = self._predicate_catalog()
+        for entry in catalog:
+            if entry["arity"] is None:
+                arities = ", ".join(str(value) for value in entry["arities"])
+                label = f"⚠ {entry['name']} — конфликт арности: {arities}"
+            elif entry["arity"] == 0:
+                label = f"{entry['name']}()  ·  без аргументов"
+            else:
+                arguments = ", ".join(f"x{i}" for i in range(1, entry["arity"] + 1))
+                label = f"{entry['name']}({arguments})  ·  аргументов: {entry['arity']}"
+            item = QListWidgetItem(label)
+            item.setToolTip(
+                f"Использований в базе: {entry['occurrences']}"
+                + ("\nПредикат встречается с разным количеством аргументов." if entry["arity"] is None else "")
+            )
+            self.predicate_list.addItem(item)
         for item in self.data.get("formulas", []):
             try:
                 formula = REPOSITORY.formula_from_dict(item.get("formula", item))
@@ -995,6 +1026,11 @@ class KnowledgeBasePage(QWidget):
             self.question_list.addItem(question.get("text", question.get("id", "Вопрос")))
         for name in self._known_constants():
             self.constant_list.addItem(name)
+
+        self.tabs.setTabText(0, f"Предикаты · {len(catalog)}")
+        self.tabs.setTabText(1, f"Формулы · {self.formula_list.count()}")
+        self.tabs.setTabText(2, f"Анкета · {self.question_list.count()}")
+        self.tabs.setTabText(3, f"Константы · {self.constant_list.count()}")
 
     def _ensure_default_constant(self):
         constants = self.data.setdefault("constants", [])
@@ -1022,27 +1058,54 @@ class KnowledgeBasePage(QWidget):
         collect(self.data)
         return names
 
-    def _known_predicates(self):
-        """Return predicate names and arities already declared in the knowledge base."""
+    def _predicate_catalog(self):
+        """Collect unique predicate signatures and occurrence counts from all KB sources."""
         predicates = {}
 
         def collect(value):
             if isinstance(value, dict):
-                if isinstance(value.get("predicate"), str) and isinstance(value.get("arguments"), list):
-                    name = value["predicate"].strip()
-                    arity = len(value["arguments"])
-                    if name and (name not in predicates or predicates[name] == arity):
-                        predicates[name] = arity
+                name = value.get("predicate")
+                arguments = value.get("arguments")
+                if isinstance(name, str) and name.strip() and isinstance(arguments, list):
+                    entry = predicates.setdefault(
+                        name.strip(), {"arities": set(), "occurrences": 0}
+                    )
+                    entry["arities"].add(len(arguments))
+                    entry["occurrences"] += 1
                 for child in value.values():
                     collect(child)
             elif isinstance(value, list):
                 for child in value:
                     collect(child)
 
-        collect(self.data.get("facts", []))
-        collect(self.data.get("formulas", []))
-        collect(self.data.get("questionnaire", {}).get("questions", []))
-        return dict(sorted(predicates.items(), key=lambda item: item[0].casefold()))
+        # Legacy rules are included for completeness; current files are migrated
+        # to formulas when selected, while questionnaire atoms remain in the questionnaire.
+        for source in (
+            self.data.get("facts", []),
+            self.data.get("formulas", self.data.get("axioms", [])),
+            self.data.get("rules", []),
+            self.data.get("questionnaire", {}).get("questions", []),
+        ):
+            collect(source)
+
+        result = []
+        for name, details in predicates.items():
+            arities = sorted(details["arities"])
+            result.append({
+                "name": name,
+                "arities": arities,
+                "arity": arities[0] if len(arities) == 1 else None,
+                "occurrences": details["occurrences"],
+            })
+        return sorted(result, key=lambda item: item["name"].casefold())
+
+    def _known_predicates(self):
+        """Return only unambiguous signatures for use in questionnaire construction."""
+        return {
+            item["name"]: item["arity"]
+            for item in self._predicate_catalog()
+            if item["arity"] is not None
+        }
 
     def _constant_used_in_formulas(self, name):
         def contains(value):
@@ -1080,37 +1143,6 @@ class KnowledgeBasePage(QWidget):
             QMessageBox.information(self, "Нет базы", "Сначала создайте или выберите базу знаний.")
             return False
         return True
-
-    def add_fact(self):
-        if not self._require_data():
-            return
-        dialog = FactDialog(
-            self._known_constants(),
-            add_constant_callback=self._create_constant_from_fact,
-            parent=self,
-        )
-        if dialog.exec():
-            try:
-                self.data.setdefault("facts", []).append({"atom": dialog.atom_data(), "source": "user"})
-                self._render()
-            except Exception as error:
-                QMessageBox.warning(self, "Некорректный факт", str(error))
-
-    def edit_fact(self):
-        if not self._require_data() or self.fact_list.currentRow() < 0:
-            return
-        index = self.fact_list.currentRow()
-        current = self.data["facts"][index]["atom"]
-        dialog = FactDialog(
-            self._known_constants(), atom=current,
-            add_constant_callback=self._create_constant_from_fact, parent=self
-        )
-        if dialog.exec():
-            try:
-                self.data["facts"][index]["atom"] = dialog.atom_data()
-                self._render()
-            except Exception as error:
-                QMessageBox.warning(self, "Некорректный факт", str(error))
 
     def add_constant(self):
         if not self._require_data():
@@ -1194,11 +1226,6 @@ class KnowledgeBasePage(QWidget):
             value for value in self.data.get("constants", []) if value != name
         ]
         self._render()
-
-    def delete_fact(self):
-        if self._require_data() and self.fact_list.currentRow() >= 0:
-            del self.data["facts"][self.fact_list.currentRow()]
-            self._render()
 
     def add_formula(self):
         if not self._require_data():
