@@ -1,1 +1,1340 @@
-PLACEHOLDER
+import json
+from pathlib import Path
+
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QColor, QGuiApplication
+from PyQt6.QtWidgets import (
+    QMainWindow, QWidget, QHBoxLayout, QVBoxLayout, QFrame, QLabel, QPushButton,
+    QStackedWidget, QComboBox, QMessageBox, QFileDialog, QPlainTextEdit,
+    QDialog, QDialogButtonBox, QSplitter, QListWidget, QListWidgetItem,
+    QFormLayout, QInputDialog, QTabWidget, QProgressBar, QRadioButton,
+    QButtonGroup, QScrollArea, QLineEdit, QGroupBox, QLayout, QSizePolicy,
+    QGraphicsDropShadowEffect
+)
+
+from expert_system.infrastructure.json_repository import JsonKnowledgeBaseRepository
+from expert_system.inference.forward_chaining import ForwardChainingStrategy
+from expert_system.inference.backward_chaining import BackwardChainingStrategy
+from expert_system.inference.formatting import format_formula, format_formula_pretty
+from expert_system.domain.formulas import (
+    Atom, Negation, Conjunction, Disjunction, Implication, Biconditional,
+    QuantifiedFormula,
+)
+from expert_system.domain.knowledge_base import Fact
+from expert_system.domain.terms import Constant, DEFAULT_USER_CONSTANT
+from expert_system.presentation.formula_editor import FormulaBuilderDialog
+from expert_system.presentation.questionnaire_editor import QuestionnaireQuestionDialog
+
+
+METHODS = {"forward": "Прямой вывод", "backward": "Обратный вывод"}
+REPOSITORY = JsonKnowledgeBaseRepository()
+
+
+def atom_text(atom):
+    return format_formula(REPOSITORY.atom_from_dict(atom))
+
+
+def write_data(path, data):
+    Path(path).write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def apply_surface_shadow(widget, blur=34, opacity=72, y_offset=10):
+    # Keep surfaces crisp; stacked Qt drop shadows caused visual noise and clipping.
+    widget.setGraphicsEffect(None)
+
+
+class JsonEditorDialog(QDialog):
+    def __init__(self, path, parent=None):
+        super().__init__(parent)
+        self.path = Path(path)
+        self.setWindowTitle("Исходная структура базы")
+        self.resize(980, 760)
+        layout = QVBoxLayout(self)
+        heading = QLabel("JSON базы знаний")
+        heading.setObjectName("DialogTitle")
+        layout.addWidget(heading)
+        self.editor = QPlainTextEdit(self.path.read_text(encoding="utf-8"))
+        self.editor.setObjectName("CodeEditor")
+        self.editor.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
+        layout.addWidget(self.editor, 1)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(self.save)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+
+    def save(self):
+        try:
+            data = json.loads(self.editor.toPlainText())
+            kb = REPOSITORY.load_data(data)
+            data.setdefault("constants", [])
+            if DEFAULT_USER_CONSTANT not in data["constants"]:
+                data["constants"].insert(0, DEFAULT_USER_CONSTANT)
+            data["formulas"] = [{"formula": REPOSITORY.formula_to_dict(item)} for item in kb.formulas]
+            data.pop("rules", None)
+            data.pop("axioms", None)
+            data["schema_version"] = 3
+            write_data(self.path, data)
+            self.accept()
+        except Exception as error:
+            QMessageBox.warning(self, "Не удалось сохранить", str(error))
+
+
+class FactDialog(QDialog):
+    """Visual editor for ground atomic facts; constants are selected from the knowledge base."""
+
+    def __init__(self, constants=None, atom=None, add_constant_callback=None, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Факт")
+        self.resize(620, 420)
+        self.constants = list(dict.fromkeys([DEFAULT_USER_CONSTANT] + list(constants or [])))
+        self.add_constant_callback = add_constant_callback
+        self.argument_rows = []
+
+        layout = QVBoxLayout(self)
+        heading = QLabel("Атомарный факт")
+        heading.setObjectName("DialogTitle")
+        layout.addWidget(heading)
+        help_text = QLabel(
+            "Факт задаётся предикатом и конкретными константами. "
+            "Например: Возраст(Анна)."
+        )
+        help_text.setObjectName("Muted")
+        help_text.setWordWrap(True)
+        layout.addWidget(help_text)
+
+        form = QFormLayout()
+        self.predicate_edit = QLineEdit()
+        self.predicate_edit.setPlaceholderText("Например, Возраст")
+        form.addRow("Имя предиката", self.predicate_edit)
+        layout.addLayout(form)
+
+        self.arguments_widget = QWidget()
+        self.arguments_layout = QVBoxLayout(self.arguments_widget)
+        self.arguments_layout.setContentsMargins(0, 0, 0, 0)
+        self.arguments_layout.setSpacing(8)
+        layout.addWidget(QLabel("Аргументы (константы)"))
+        layout.addWidget(self.arguments_widget)
+
+        add_argument_button = QPushButton("＋ Добавить аргумент")
+        add_argument_button.setObjectName("Secondary")
+        add_argument_button.clicked.connect(self.add_argument_row)
+        layout.addWidget(add_argument_button, alignment=Qt.AlignmentFlag.AlignLeft)
+
+        if atom:
+            self.predicate_edit.setText(atom.get("predicate", ""))
+            for argument in atom.get("arguments", []):
+                name = argument.get("name", "") if argument.get("kind") == "constant" else ""
+                if name and name not in self.constants:
+                    self.constants.append(name)
+                self.add_argument_row(name)
+        else:
+            self.add_argument_row(DEFAULT_USER_CONSTANT)
+
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel
+        )
+        buttons.accepted.connect(self._validate_and_accept)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+
+    def add_argument_row(self, selected=""):
+        row = QWidget()
+        row_layout = QHBoxLayout(row)
+        row_layout.setContentsMargins(0, 0, 0, 0)
+        combo = QComboBox()
+        combo.setMinimumWidth(260)
+        combo.addItem("Выберите константу", "")
+        for name in self.constants:
+            combo.addItem(name, name)
+        index = combo.findData(selected)
+        if index >= 0:
+            combo.setCurrentIndex(index)
+
+        add_button = QPushButton("+")
+        add_button.setObjectName("Secondary")
+        add_button.setToolTip("Добавить новую константу")
+        add_button.setFixedWidth(42)
+        add_button.clicked.connect(lambda: self._add_constant(combo))
+
+        remove_button = QPushButton("−")
+        remove_button.setObjectName("Danger")
+        remove_button.setFixedWidth(42)
+        remove_button.setToolTip("Удалить аргумент")
+        remove_button.clicked.connect(lambda: self._remove_argument_row(row))
+
+        row_layout.addWidget(combo, 1)
+        row_layout.addWidget(add_button)
+        row_layout.addWidget(remove_button)
+        self.arguments_layout.addWidget(row)
+        self.argument_rows.append((row, combo))
+
+    def _add_constant(self, target_combo):
+        if not self.add_constant_callback:
+            return
+        name = self.add_constant_callback()
+        if not name:
+            return
+        if name not in self.constants:
+            self.constants.append(name)
+        for _, combo in self.argument_rows:
+            current = combo.currentData()
+            combo.blockSignals(True)
+            combo.clear()
+            combo.addItem("Выберите константу", "")
+            for value in self.constants:
+                combo.addItem(value, value)
+            combo.setCurrentIndex(max(0, combo.findData(current)))
+            combo.blockSignals(False)
+        target_combo.setCurrentIndex(target_combo.findData(name))
+
+    def _remove_argument_row(self, row):
+        for index, (widget, _) in enumerate(self.argument_rows):
+            if widget is row:
+                self.argument_rows.pop(index)
+                self.arguments_layout.removeWidget(widget)
+                widget.deleteLater()
+                break
+
+    def _validate_and_accept(self):
+        if not self.predicate_edit.text().strip():
+            QMessageBox.warning(self, "Не указан предикат", "Введите имя предиката.")
+            return
+        if any(not combo.currentData() for _, combo in self.argument_rows):
+            QMessageBox.warning(
+                self, "Не выбрана константа",
+                "Выберите константу для каждого аргумента или удалите лишнюю строку."
+            )
+            return
+        self.accept()
+
+    def atom_data(self):
+        atom = {
+            "predicate": self.predicate_edit.text().strip(),
+            "arguments": [
+                {"kind": "constant", "name": combo.currentData()}
+                for _, combo in self.argument_rows if combo.currentData()
+            ],
+        }
+        REPOSITORY.atom_from_dict(atom)
+        return atom
+
+
+class FormulaDialog(QDialog):
+    def __init__(self, formula=None, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Логическая формула")
+        self.resize(760, 580)
+        layout = QVBoxLayout(self)
+        title = QLabel("Редактор формулы")
+        title.setObjectName("DialogTitle")
+        layout.addWidget(title)
+        hint = QLabel(
+            "Формула задаётся в формате JSON. Для визуального редактирования используйте конструктор формул."
+        )
+        hint.setObjectName("Muted")
+        hint.setWordWrap(True)
+        layout.addWidget(hint)
+        self.editor = QPlainTextEdit()
+        self.editor.setObjectName("CodeEditor")
+        self.editor.setPlainText(json.dumps(
+            formula or {
+                "kind": "forall",
+                "variable": {"kind": "variable", "name": "x"},
+                "formula": {
+                    "kind": "implies",
+                    "antecedent": {
+                        "kind": "and",
+                        "formulas": [
+                            {"kind": "atom", "predicate": "T", "arguments": [{"kind": "variable", "name": "x"}]},
+                            {"kind": "atom", "predicate": "K", "arguments": [{"kind": "variable", "name": "x"}]}
+                        ]
+                    },
+                    "consequent": {"kind": "atom", "predicate": "M", "arguments": [{"kind": "variable", "name": "x"}]}
+                }
+            }, ensure_ascii=False, indent=2
+        ))
+        layout.addWidget(self.editor, 1)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+
+    def formula_data(self):
+        data = json.loads(self.editor.toPlainText())
+        REPOSITORY.formula_from_dict(data)
+        return data
+
+
+class QuestionDialog(QDialog):
+    def __init__(self, question=None, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Вопрос анкеты")
+        self.resize(720, 500)
+        layout = QVBoxLayout(self)
+        self.editor = QPlainTextEdit(json.dumps(question or {
+            "id": "q_new", "text": "Новый вопрос",
+            "answers": [
+                {"id": "yes", "label": "Да", "facts": []},
+                {"id": "no", "label": "Нет", "facts": []},
+                {"id": "skip", "label": "Затрудняюсь ответить", "facts": []}
+            ]
+        }, ensure_ascii=False, indent=2))
+        self.editor.setObjectName("CodeEditor")
+        layout.addWidget(self.editor, 1)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+
+    def question_data(self):
+        value = json.loads(self.editor.toPlainText())
+        if not value.get("id") or not value.get("text") or not value.get("answers"):
+            raise ValueError("У вопроса должны быть id, текст и хотя бы один вариант ответа.")
+        for answer in value["answers"]:
+            for fact in answer.get("facts", []):
+                REPOSITORY.atom_from_dict(fact)
+            for formula in answer.get("formulas", []):
+                REPOSITORY.formula_from_dict(formula)
+        return value
+
+
+class DerivationDialog(QDialog):
+    def __init__(self, title, lines, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Обоснование логического вывода")
+        self.resize(820, 620)
+        layout = QVBoxLayout(self)
+        heading = QLabel(title)
+        heading.setObjectName("DialogTitle")
+        layout.addWidget(heading)
+        body = QPlainTextEdit()
+        body.setReadOnly(True)
+        body.setPlainText("\n".join(lines))
+        layout.addWidget(body, 1)
+        close = QPushButton("Закрыть")
+        close.setObjectName("Primary")
+        close.clicked.connect(self.accept)
+        layout.addWidget(close, alignment=Qt.AlignmentFlag.AlignRight)
+
+
+class QuestionnairePage(QWidget):
+    def __init__(self, window):
+        super().__init__()
+        self.window = window
+        self.questions = []
+        self.answers = {}
+        self.index = 0
+        self.active_kb = None
+        self.active_data = None
+        self.group = None
+        self.last_details = []
+
+        page_layout = QVBoxLayout(self)
+        page_layout.setContentsMargins(0, 0, 0, 0)
+        page_layout.setSpacing(0)
+
+        # The consultation page contains several cards. Keep their full size and
+        # let the page scroll instead of squeezing question text and answer rows.
+        scroll = QScrollArea(self)
+        scroll.setObjectName("ConsultationScroll")
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+
+        content = QWidget()
+        outer = QVBoxLayout(content)
+        outer.setContentsMargins(42, 34, 42, 34)
+        outer.setSpacing(22)
+        outer.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
+        header = QHBoxLayout()
+        titles = QVBoxLayout()
+        title = QLabel("Консультация")
+        title.setObjectName("PageTitle")
+        subtitle = QLabel("Ответьте на вопросы и получите логический вывод")
+        subtitle.setObjectName("Muted")
+        titles.addWidget(title)
+        titles.addWidget(subtitle)
+        header.addLayout(titles, 1)
+        self.base_combo = QComboBox()
+        self.base_combo.setObjectName("BaseSelector")
+        self.base_combo.setMinimumWidth(300)
+        self.base_combo.currentIndexChanged.connect(self.load_selected_base)
+        header.addWidget(self.base_combo)
+        outer.addLayout(header)
+
+        self.question_card = QFrame()
+        self.question_card.setObjectName("Surface")
+        self.question_card.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        apply_surface_shadow(self.question_card, blur=42, opacity=76, y_offset=12)
+        qlayout = QVBoxLayout(self.question_card)
+        qlayout.setContentsMargins(28, 24, 28, 26)
+        qlayout.setSpacing(18)
+        top = QHBoxLayout()
+        self.question_step = QLabel("БАЗА ЗНАНИЙ")
+        self.question_step.setObjectName("Eyebrow")
+        top.addWidget(self.question_step)
+        top.addStretch()
+        self.progress_label = QLabel("База знаний")
+        self.progress_label.setObjectName("Muted")
+        top.addWidget(self.progress_label)
+        qlayout.addLayout(top)
+        self.progress = QProgressBar()
+        self.progress.setTextVisible(False)
+        self.progress.setFixedHeight(7)
+        qlayout.addWidget(self.progress)
+        self.question_label = QLabel("Выберите базу знаний, чтобы начать работу.")
+        self.question_label.setObjectName("QuestionTitle")
+        self.question_label.setWordWrap(True)
+        qlayout.addWidget(self.question_label)
+        self.answers_widget = QWidget()
+        self.answers_layout = QVBoxLayout(self.answers_widget)
+        self.answers_layout.setContentsMargins(0, 0, 0, 0)
+        self.answers_layout.setSpacing(10)
+        qlayout.addWidget(self.answers_widget)
+        actions = QHBoxLayout()
+        self.question_action = QPushButton("Начать анкету")
+        self.question_action.setObjectName("Secondary")
+        self.question_action.setEnabled(False)
+        self.question_action.clicked.connect(self.next_action)
+        self.run_button = QPushButton("Выполнить вывод")
+        self.run_button.setObjectName("Primary")
+        self.run_button.setEnabled(False)
+        self.run_button.clicked.connect(self.run_inference)
+        actions.addWidget(self.question_action)
+        actions.addStretch()
+        actions.addWidget(self.run_button)
+        qlayout.addLayout(actions)
+        outer.addWidget(self.question_card, 2)
+
+        settings = QHBoxLayout()
+        method_box = QVBoxLayout()
+        method_label = QLabel("Стратегия вывода")
+        method_label.setObjectName("FieldLabel")
+        self.method_combo = QComboBox()
+        self.method_combo.setObjectName("FieldCombo")
+        for key, label in METHODS.items():
+            self.method_combo.addItem(label, key)
+        self.method_combo.currentIndexChanged.connect(self.update_goals)
+        method_box.addWidget(method_label)
+        method_box.addWidget(self.method_combo)
+        settings.addLayout(method_box, 1)
+        goal_box = QVBoxLayout()
+        goal_label = QLabel("Цель доказательства")
+        goal_label.setObjectName("FieldLabel")
+        self.goal_combo = QComboBox()
+        self.goal_combo.setObjectName("FieldCombo")
+        goal_box.addWidget(goal_label)
+        goal_box.addWidget(self.goal_combo)
+        settings.addLayout(goal_box, 2)
+        outer.addLayout(settings)
+
+        self.result_card = QFrame()
+        self.result_card.setObjectName("ResultSurface")
+        self.result_card.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        apply_surface_shadow(self.result_card, blur=30, opacity=54, y_offset=8)
+        result_layout = QVBoxLayout(self.result_card)
+        result_layout.setContentsMargins(26, 22, 26, 22)
+        result_header = QHBoxLayout()
+        result_title = QLabel("Результат")
+        result_title.setObjectName("SectionTitle")
+        result_header.addWidget(result_title)
+        result_header.addStretch()
+        self.details_button = QPushButton("Показать ход доказательства")
+        self.details_button.setObjectName("TextButton")
+        self.details_button.setEnabled(False)
+        self.details_button.clicked.connect(self.show_details)
+        result_header.addWidget(self.details_button)
+        result_layout.addLayout(result_header)
+        self.result_label = QLabel("Результат появится после запуска вывода.")
+        self.result_label.setObjectName("ResultText")
+        self.result_label.setWordWrap(True)
+        result_layout.addWidget(self.result_label)
+        self.derived_list = QListWidget()
+        self.derived_list.setObjectName("DerivedList")
+        self.derived_list.setMaximumHeight(190)
+        result_layout.addWidget(self.derived_list)
+        outer.addWidget(self.result_card, 1)
+
+        scroll.setWidget(content)
+        page_layout.addWidget(scroll)
+
+    def refresh(self):
+        selected = self.base_combo.currentData()
+        self.base_combo.blockSignals(True)
+        self.base_combo.clear()
+        for path in self.window.database_paths():
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+                self.base_combo.addItem(data.get("name", path.stem), str(path))
+            except Exception:
+                continue
+        index = self.base_combo.findData(selected)
+        if index >= 0:
+            self.base_combo.setCurrentIndex(index)
+        self.base_combo.blockSignals(False)
+        self.load_selected_base()
+
+    def reset_page_state(self):
+        """Clear all transient consultation state before another base is shown."""
+        self.questions = []
+        self.answers = {}
+        self.index = 0
+        self.group = None
+        self.last_details = []
+        self.active_kb = None
+        self.active_data = None
+        self._clear_answers()
+        self.progress.setRange(0, 100)
+        self.progress.setValue(0)
+        self.question_step.setText("БАЗА ЗНАНИЙ")
+        self.progress_label.setText("Выберите базу знаний")
+        self.question_label.setText("Выберите базу знаний, чтобы начать работу.")
+        self.question_action.setText("Начать анкету")
+        self.question_action.setEnabled(False)
+        self.run_button.setEnabled(False)
+        self.method_combo.setCurrentIndex(0)
+        self.goal_combo.clear()
+        self.goal_combo.setEnabled(False)
+        self.result_label.setText("Результат появится после запуска вывода.")
+        self.derived_list.clear()
+        self.details_button.setEnabled(False)
+
+    def load_selected_base(self, *_):
+        self.reset_page_state()
+        path = self.base_combo.currentData()
+        if not path:
+            self.progress_label.setText("Нет доступной базы")
+            self.question_label.setText("Создайте или импортируйте базу знаний в конструкторе.")
+            return
+        try:
+            self.active_data = json.loads(Path(path).read_text(encoding="utf-8"))
+            self.active_kb = REPOSITORY.load_data(self.active_data)
+            self.populate_goals()
+            question_count = len(self.active_data.get("questionnaire", {}).get("questions", []))
+            self.progress_label.setText(
+                f"{len(self.active_kb.facts)} фактов · {len(self.active_kb.formulas)} формул · {question_count} вопросов"
+            )
+            self.question_step.setText("БАЗА ВЫБРАНА")
+            self.question_label.setText(
+                "База загружена. Пройдите анкету или запустите логический вывод."
+            )
+            self.question_action.setEnabled(question_count > 0)
+            self.run_button.setEnabled(True)
+        except Exception as error:
+            self.active_kb = None
+            self.active_data = None
+            self.progress_label.setText("Не удалось загрузить базу")
+            self.question_label.setText(f"Ошибка загрузки базы: {error}")
+
+    def populate_goals(self):
+        self.goal_combo.clear()
+        seen = set()
+
+        def collect(formula):
+            if isinstance(formula, Atom):
+                if formula not in seen:
+                    seen.add(formula)
+                    self.goal_combo.addItem(format_formula(formula), formula)
+            elif isinstance(formula, (Conjunction, Disjunction)):
+                for child in formula.formulas:
+                    collect(child)
+            elif isinstance(formula, Implication):
+                collect(formula.consequent)
+            elif isinstance(formula, QuantifiedFormula):
+                collect(formula.formula)
+            elif isinstance(formula, (Negation, Biconditional)):
+                if isinstance(formula, Negation):
+                    collect(formula.formula)
+                else:
+                    collect(formula.left)
+                    collect(formula.right)
+
+        if self.active_kb:
+            for formula in self.active_kb.formulas:
+                collect(formula)
+        self.goal_combo.setEnabled(self.method_combo.currentData() == "backward")
+
+    def update_goals(self, *_):
+        self.goal_combo.setEnabled(self.method_combo.currentData() == "backward")
+
+    def next_action(self):
+        if not self.questions:
+            self.start_questionnaire()
+            return
+        selected = self.group.checkedButton() if self.group else None
+        # An unanswered question is intentionally left unknown.
+        self.answers[self.questions[self.index]["id"]] = (
+            selected.property("answer_id") if selected else None
+        )
+        if self.index + 1 < len(self.questions):
+            self.index += 1
+            self.show_question()
+        else:
+            self.finish_questionnaire()
+
+    def start_questionnaire(self):
+        if not self.active_data:
+            QMessageBox.information(self, "Нет базы", "Сначала выберите или создайте базу знаний.")
+            return
+        self.questions = self.active_data.get("questionnaire", {}).get("questions", [])
+        if not self.questions:
+            QMessageBox.information(self, "Нет анкеты", "В этой базе пока нет вопросов. Их можно добавить в редакторе.")
+            return
+        self.answers = {}
+        self.index = 0
+        self.show_question()
+
+    def show_question(self):
+        question = self.questions[self.index]
+        self.question_step.setText("АНКЕТА")
+        self.progress_label.setText(f"Вопрос {self.index + 1} из {len(self.questions)}")
+        self.progress.setMaximum(len(self.questions))
+        self.progress.setValue(self.index + 1)
+        self.question_label.setText(question.get("text", "Вопрос"))
+        self._clear_answers()
+        self.group = QButtonGroup(self)
+        for answer in question.get("answers", []):
+            radio = QRadioButton(answer.get("label", "Ответ"))
+            radio.setProperty("answer_id", answer.get("id"))
+            radio.setObjectName("AnswerOption")
+            radio.setMinimumHeight(54)
+            radio.setSizePolicy(
+                QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum
+            )
+            self.group.addButton(radio)
+            self.answers_layout.addWidget(radio)
+        self.question_action.setText("Следующий вопрос" if self.index < len(self.questions) - 1 else "Завершить анкету")
+
+    def _clear_answers(self):
+        while self.answers_layout.count():
+            item = self.answers_layout.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+
+    def finish_questionnaire(self):
+        path = Path(self.base_combo.currentData())
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            questions = {item["id"]: item for item in self.questions}
+            facts = list(data.get("facts", []))
+            formulas = list(data.get("formulas", data.get("axioms", [])))
+            for question_id, answer_id in self.answers.items():
+                question = questions[question_id]
+                answer = next((item for item in question.get("answers", []) if item.get("id") == answer_id), None)
+                if answer:
+                    if question.get("fact"):
+                        value = answer.get("value", {
+                            "yes": "true", "no": "false", "unknown": "unknown"
+                        }.get(answer_id, "unknown"))
+                        atom = question["fact"]
+                        if value == "true":
+                            existing = {
+                                json.dumps(item.get("atom", {}), ensure_ascii=False, sort_keys=True)
+                                for item in facts
+                            }
+                            key = json.dumps(atom, ensure_ascii=False, sort_keys=True)
+                            if key not in existing:
+                                facts.append({"atom": atom, "source": "questionnaire"})
+                        elif value == "false":
+                            negative = {"kind": "not", "formula": {"kind": "atom", **atom}}
+                            existing = {
+                                json.dumps(item.get("formula", item), ensure_ascii=False, sort_keys=True)
+                                for item in formulas
+                            }
+                            key = json.dumps(negative, ensure_ascii=False, sort_keys=True)
+                            if key not in existing:
+                                formulas.append({"formula": negative})
+                        # "unknown" deliberately contributes no positive or negative evidence.
+                    else:
+                        # Backward compatibility for questionnaires created with the old JSON editor.
+                        facts.extend({"atom": item, "source": "questionnaire"} for item in answer.get("facts", []))
+                        formulas.extend({"formula": item} for item in answer.get("formulas", []))
+            data["facts"] = facts
+            data["formulas"] = formulas
+            data.pop("rules", None)
+            data["schema_version"] = 3
+            self.active_data = data
+            self.active_kb = REPOSITORY.load_data(data)
+            self.populate_goals()
+            self.questions = []
+            self.question_action.setText("Пройти анкету снова")
+            self.question_step.setText("АНКЕТА ЗАВЕРШЕНА")
+            self.question_label.setText("Анкета завершена. Можно выполнить логический вывод.")
+            self.progress.setValue(self.progress.maximum())
+            self._clear_answers()
+            self.run_inference()
+        except Exception as error:
+            QMessageBox.warning(self, "Ошибка анкеты", str(error))
+
+    def run_inference(self):
+        if not self.active_kb:
+            self.load_selected_base()
+        if not self.active_kb:
+            QMessageBox.information(self, "Нет базы", "Не удалось загрузить базу знаний.")
+            return
+        method = self.method_combo.currentData()
+        goal = self.goal_combo.currentData()
+        if method == "backward" and goal is None:
+            QMessageBox.information(self, "Не выбрана цель", "Добавьте формулу с заключением или выберите цель.")
+            return
+        try:
+            self.derived_list.clear()
+            self.last_details = []
+            if method == "forward":
+                result = ForwardChainingStrategy().infer(self.active_kb)
+                initial = {fact.atom for fact in self.active_kb.facts}
+                derived = sorted(result.derived_facts - initial, key=format_formula)
+                self.result_label.setText(
+                    f"Получено новых следствий: {len(derived)}. "
+                    f"Проверено итераций: {result.iterations}."
+                    if derived else "Новых следствий из имеющихся фактов не получено."
+                )
+                for atom in derived:
+                    self.derived_list.addItem(format_formula(atom))
+                self.last_details = [
+                    f"Стратегия: {METHODS[method]}",
+                    f"Исходных фактов: {len(initial)}",
+                    f"Логических формул: {len(self.active_kb.formulas)}",
+                    f"Итераций: {result.iterations}",
+                    "",
+                    "Полученные следствия:",
+                ] + [format_formula(item.conclusion) for item in result.steps]
+            else:
+                result = BackwardChainingStrategy().prove(self.active_kb, goal)
+                self.result_label.setText(
+                    ("ЦЕЛЬ ДОКАЗАНА" if result.proved else "ЦЕЛЬ НЕ ДОКАЗАНА")
+                    + f"\n{format_formula(goal)}\n{result.reason}"
+                )
+                self.last_details = [
+                    f"Стратегия: {METHODS[method]}",
+                    f"Цель: {format_formula(goal)}",
+                    f"Результат: {'доказана' if result.proved else 'не доказана'}",
+                    result.reason,
+                    "",
+                    "Использованные формулы:",
+                    *result.rule_ids,
+                    "",
+                    "Подстановки:",
+                    *[f"{name} = {value}" for name, value in result.substitutions],
+                ]
+            self.details_button.setEnabled(bool(self.last_details))
+        except Exception as error:
+            self.result_label.setText(f"Не удалось выполнить вывод: {type(error).__name__}: {error}")
+            self.last_details = []
+            self.details_button.setEnabled(False)
+
+    def show_details(self):
+        if self.last_details:
+            DerivationDialog("Ход логического доказательства", self.last_details, self).exec()
+
+
+class KnowledgeBasePage(QWidget):
+    def __init__(self, window):
+        super().__init__()
+        self.window = window
+        self.data = None
+        self.path = None
+
+        root = QVBoxLayout(self)
+        root.setContentsMargins(34, 28, 34, 28)
+        root.setSpacing(18)
+        heading = QHBoxLayout()
+        titles = QVBoxLayout()
+        title = QLabel("Конструктор знаний")
+        title.setObjectName("PageTitle")
+        subtitle = QLabel("Факты, формулы, вопросы и константы")
+        subtitle.setObjectName("Muted")
+        titles.addWidget(title)
+        titles.addWidget(subtitle)
+        heading.addLayout(titles, 1)
+        self.import_button = QPushButton("Импортировать")
+        self.import_button.setObjectName("Secondary")
+        self.import_button.clicked.connect(self.import_json)
+        self.new_button = QPushButton("＋ Новая база")
+        self.new_button.setObjectName("Primary")
+        self.new_button.clicked.connect(self.create_database)
+        heading.addWidget(self.import_button)
+        heading.addWidget(self.new_button)
+        root.addLayout(heading)
+
+        split = QSplitter()
+        split.setObjectName("EditorSplit")
+        split.setHandleWidth(6)
+        self.items = QListWidget()
+        self.items.setObjectName("DatabaseList")
+        self.items.setMinimumWidth(205)
+        self.items.setMaximumWidth(310)
+        self.items.currentItemChanged.connect(self.select_database)
+        split.addWidget(self.items)
+
+        right = QFrame()
+        right.setObjectName("EditorWorkspace")
+        right.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        apply_surface_shadow(right, blur=26, opacity=38, y_offset=7)
+        right_layout = QVBoxLayout(right)
+        right_layout.setContentsMargins(20, 18, 20, 18)
+        right_layout.setSpacing(12)
+        self.db_title = QLabel("Выберите базу знаний")
+        self.db_title.setObjectName("SectionTitle")
+        right_layout.addWidget(self.db_title)
+        self.db_description = QLabel("")
+        self.db_description.setObjectName("Muted")
+        self.db_description.setWordWrap(True)
+        right_layout.addWidget(self.db_description)
+
+        self.tabs = QTabWidget()
+        self.tabs.setObjectName("EditorTabs")
+        self.fact_list = QListWidget()
+        self.fact_list.setObjectName("FactList")
+        self.formula_list = QListWidget()
+        self.formula_list.setObjectName("FormulaList")
+        self.formula_list.setWordWrap(True)
+        self.formula_list.setTextElideMode(Qt.TextElideMode.ElideNone)
+        self.formula_list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.formula_list.setVerticalScrollMode(QListWidget.ScrollMode.ScrollPerPixel)
+        self.formula_list.setSpacing(5)
+        self.question_list = QListWidget()
+        self.question_list.setObjectName("QuestionList")
+        self.constant_list = QListWidget()
+        self.constant_list.setObjectName("ConstantList")
+        self.tabs.addTab(self._list_panel(self.fact_list, self.add_fact, self.edit_fact, self.delete_fact), "Факты")
+        self.tabs.addTab(self._list_panel(self.formula_list, self.add_formula, self.edit_formula, self.delete_formula), "Формулы")
+        self.tabs.addTab(self._list_panel(self.question_list, self.add_question, self.edit_question, self.delete_question), "Анкета")
+        self.tabs.addTab(self._list_panel(self.constant_list, self.add_constant, self.edit_constant, self.delete_constant), "Константы")
+        right_layout.addWidget(self.tabs, 1)
+        bottom = QHBoxLayout()
+        self.json_button = QPushButton("Открыть JSON")
+        self.json_button.clicked.connect(self.open_json)
+        self.delete_db_button = QPushButton("Удалить базу")
+        self.delete_db_button.setObjectName("Danger")
+        self.delete_db_button.clicked.connect(self.delete_database)
+        self.save_button = QPushButton("Сохранить")
+        self.save_button.setObjectName("Primary")
+        self.save_button.clicked.connect(self.save)
+        bottom.addWidget(self.json_button)
+        bottom.addWidget(self.delete_db_button)
+        bottom.addStretch()
+        bottom.addWidget(self.save_button)
+        right_layout.addLayout(bottom)
+        split.addWidget(right)
+        split.setStretchFactor(0, 0)
+        split.setStretchFactor(1, 1)
+        split.setSizes([245, 1120])
+        root.addWidget(split, 1)
+
+    def _list_panel(self, listing, add, edit, delete):
+        panel = QWidget()
+        layout = QVBoxLayout(panel)
+        layout.setContentsMargins(8, 14, 8, 8)
+        layout.addWidget(listing, 1)
+        actions = QHBoxLayout()
+        for label, callback, name in (
+            ("Добавить", add, "Primary"),
+            ("Изменить", edit, "Secondary"),
+            ("Удалить", delete, "Danger"),
+        ):
+            button = QPushButton(label)
+            button.setObjectName(name)
+            button.clicked.connect(callback)
+            actions.addWidget(button)
+        actions.addStretch()
+        layout.addLayout(actions)
+        return panel
+
+    def current_path(self):
+        item = self.items.currentItem()
+        return item.data(Qt.ItemDataRole.UserRole) if item else None
+
+    def refresh(self):
+        selected = self.current_path()
+        self.items.clear()
+        for path in self.window.database_paths():
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+                item = QListWidgetItem(data.get("name", path.stem))
+                item.setData(Qt.ItemDataRole.UserRole, str(path))
+                self.items.addItem(item)
+                if str(path) == selected:
+                    self.items.setCurrentItem(item)
+            except Exception:
+                continue
+        if self.items.count() and self.items.currentRow() < 0:
+            self.items.setCurrentRow(0)
+        if not self.items.count():
+            self.data = None
+            self.path = None
+            self._render()
+
+    def select_database(self, *_):
+        path = self.current_path()
+        if not path:
+            return
+        try:
+            self.path = Path(path)
+            self.data = json.loads(self.path.read_text(encoding="utf-8"))
+            self._ensure_default_constant()
+            # Normalize legacy production records into formulas immediately.
+            kb = REPOSITORY.load_data(self.data)
+            self.data["formulas"] = [{"formula": REPOSITORY.formula_to_dict(item)} for item in kb.formulas]
+            self.data.pop("rules", None)
+            self.data["schema_version"] = 3
+            self._render()
+        except Exception as error:
+            QMessageBox.warning(self, "Ошибка базы", str(error))
+
+    def _render(self):
+        self.fact_list.clear()
+        self.formula_list.clear()
+        self.question_list.clear()
+        self.constant_list.clear()
+        if not self.data:
+            self.db_title.setText("Базы знаний не найдены")
+            self.db_description.setText("Создайте новую базу или импортируйте JSON-файл.")
+            return
+        self.db_title.setText(self.data.get("name", "Без названия"))
+        self.db_description.setText(self.data.get("description", "Описание не задано."))
+        for item in self.data.get("facts", []):
+            try:
+                self.fact_list.addItem(atom_text(item["atom"]))
+            except Exception:
+                self.fact_list.addItem("Некорректный факт")
+        for item in self.data.get("formulas", []):
+            try:
+                formula = REPOSITORY.formula_from_dict(item.get("formula", item))
+                self.formula_list.addItem(format_formula_pretty(formula))
+            except Exception:
+                self.formula_list.addItem("Некорректная формула")
+        questions = self.data.get("questionnaire", {}).get("questions", [])
+        for question in questions:
+            self.question_list.addItem(question.get("text", question.get("id", "Вопрос")))
+        for name in self._known_constants():
+            self.constant_list.addItem(name)
+
+    def _ensure_default_constant(self):
+        constants = self.data.setdefault("constants", [])
+        if DEFAULT_USER_CONSTANT not in constants:
+            constants.insert(0, DEFAULT_USER_CONSTANT)
+
+    def _known_constants(self):
+        names = [DEFAULT_USER_CONSTANT]
+        for name in self.data.get("constants", []):
+            if name not in names:
+                names.append(name)
+
+        def collect(value):
+            if isinstance(value, dict):
+                if value.get("kind") == "constant":
+                    name = value.get("name", "")
+                    if name and name not in names:
+                        names.append(name)
+                for child in value.values():
+                    collect(child)
+            elif isinstance(value, list):
+                for child in value:
+                    collect(child)
+
+        collect(self.data)
+        return names
+
+    def _known_predicates(self):
+        """Return predicate names and arities already declared in the knowledge base."""
+        predicates = {}
+
+        def collect(value):
+            if isinstance(value, dict):
+                if isinstance(value.get("predicate"), str) and isinstance(value.get("arguments"), list):
+                    name = value["predicate"].strip()
+                    arity = len(value["arguments"])
+                    if name and (name not in predicates or predicates[name] == arity):
+                        predicates[name] = arity
+                for child in value.values():
+                    collect(child)
+            elif isinstance(value, list):
+                for child in value:
+                    collect(child)
+
+        collect(self.data.get("facts", []))
+        collect(self.data.get("formulas", []))
+        collect(self.data.get("questionnaire", {}).get("questions", []))
+        return dict(sorted(predicates.items(), key=lambda item: item[0].casefold()))
+
+    def _constant_used_in_formulas(self, name):
+        def contains(value):
+            if isinstance(value, dict):
+                if value.get("kind") == "constant" and value.get("name") == name:
+                    return True
+                return any(contains(child) for child in value.values())
+            if isinstance(value, list):
+                return any(contains(child) for child in value)
+            return False
+
+        return any(
+            contains(item.get("formula", item))
+            for item in self.data.get("formulas", [])
+        )
+
+    def _create_constant_from_fact(self):
+        name, ok = QInputDialog.getText(self, "Новая константа", "Имя константы:")
+        if not ok:
+            return None
+        name = name.strip()
+        if not name:
+            QMessageBox.information(self, "Пустое имя", "Имя константы не может быть пустым.")
+            return None
+        constants = self.data.setdefault("constants", [])
+        if name in constants:
+            QMessageBox.information(self, "Константа уже существует", "Выберите её из списка.")
+            return name
+        constants.append(name)
+        self._render()
+        return name
+
+    def _require_data(self):
+        if not self.data:
+            QMessageBox.information(self, "Нет базы", "Сначала создайте или выберите базу знаний.")
+            return False
+        return True
+
+    def add_fact(self):
+        if not self._require_data():
+            return
+        dialog = FactDialog(
+            self._known_constants(),
+            add_constant_callback=self._create_constant_from_fact,
+            parent=self,
+        )
+        if dialog.exec():
+            try:
+                self.data.setdefault("facts", []).append({"atom": dialog.atom_data(), "source": "user"})
+                self._render()
+            except Exception as error:
+                QMessageBox.warning(self, "Некорректный факт", str(error))
+
+    def edit_fact(self):
+        if not self._require_data() or self.fact_list.currentRow() < 0:
+            return
+        index = self.fact_list.currentRow()
+        current = self.data["facts"][index]["atom"]
+        dialog = FactDialog(
+            self._known_constants(), atom=current,
+            add_constant_callback=self._create_constant_from_fact, parent=self
+        )
+        if dialog.exec():
+            try:
+                self.data["facts"][index]["atom"] = dialog.atom_data()
+                self._render()
+            except Exception as error:
+                QMessageBox.warning(self, "Некорректный факт", str(error))
+
+    def add_constant(self):
+        if not self._require_data():
+            return
+        name, ok = QInputDialog.getText(self, "Новая константа", "Имя константы:")
+        if not ok:
+            return
+        name = name.strip()
+        if not name:
+            QMessageBox.information(self, "Пустое имя", "Имя константы не может быть пустым.")
+            return
+        if name in self._known_constants():
+            QMessageBox.information(self, "Дубликат", "Такая константа уже существует.")
+            return
+        self.data.setdefault("constants", []).append(name)
+        self._render()
+
+    def edit_constant(self):
+        if not self._require_data() or self.constant_list.currentRow() < 0:
+            return
+        old_name = self.constant_list.currentItem().text()
+        if old_name == DEFAULT_USER_CONSTANT:
+            QMessageBox.information(
+                self, "Системная константа",
+                "Константа «Пользователь» создаётся автоматически и не может быть переименована."
+            )
+            return
+        new_name, ok = QInputDialog.getText(
+            self, "Изменить константу", "Имя константы:", text=old_name
+        )
+        if not ok:
+            return
+        new_name = new_name.strip()
+        if not new_name:
+            QMessageBox.information(self, "Пустое имя", "Имя константы не может быть пустым.")
+            return
+        if new_name != old_name and new_name in self._known_constants():
+            QMessageBox.information(self, "Дубликат", "Такая константа уже существует.")
+            return
+        if new_name != old_name and self._constant_used_in_formulas(old_name):
+            QMessageBox.information(
+                self, "Константа используется в формулах",
+                "Переименование этой константы затронуло бы существующие формулы. "
+                "Редактирование формул в этой операции не выполняется."
+            )
+            return
+        constants = self.data.setdefault("constants", [])
+        if old_name in constants:
+            constants[constants.index(old_name)] = new_name
+        else:
+            constants.append(new_name)
+        for fact in self.data.get("facts", []):
+            for term in fact.get("atom", {}).get("arguments", []):
+                if term.get("kind") == "constant" and term.get("name") == old_name:
+                    term["name"] = new_name
+        self._render()
+
+    def delete_constant(self):
+        if not self._require_data() or self.constant_list.currentRow() < 0:
+            return
+        name = self.constant_list.currentItem().text()
+        if name == DEFAULT_USER_CONSTANT:
+            QMessageBox.information(
+                self, "Системная константа",
+                "Константа «Пользователь» создаётся автоматически и не может быть удалена."
+            )
+            return
+        used_in_facts = any(
+            term.get("kind") == "constant" and term.get("name") == name
+            for fact in self.data.get("facts", [])
+            for term in fact.get("atom", {}).get("arguments", [])
+        )
+        used = used_in_facts or self._constant_used_in_formulas(name)
+        if used:
+            QMessageBox.information(
+                self, "Константа используется",
+                "Нельзя удалить константу, пока она указана в одном или нескольких фактах."
+            )
+            return
+        self.data["constants"] = [
+            value for value in self.data.get("constants", []) if value != name
+        ]
+        self._render()
+
+    def delete_fact(self):
+        if self._require_data() and self.fact_list.currentRow() >= 0:
+            del self.data["facts"][self.fact_list.currentRow()]
+            self._render()
+
+    def add_formula(self):
+        if not self._require_data():
+            return
+        dialog = FormulaBuilderDialog(
+            facts=self.data.get("facts", []), constants=self._known_constants(), parent=self
+        )
+        if dialog.exec():
+            try:
+                self.data.setdefault("formulas", []).append({"formula": dialog.formula_data()})
+                self._render()
+            except Exception as error:
+                QMessageBox.warning(self, "Некорректная формула", str(error))
+
+    def edit_formula(self):
+        if not self._require_data() or self.formula_list.currentRow() < 0:
+            return
+        index = self.formula_list.currentRow()
+        item = self.data["formulas"][index]
+        dialog = FormulaBuilderDialog(
+            item.get("formula", item), facts=self.data.get("facts", []),
+            constants=self._known_constants(), parent=self
+        )
+        if dialog.exec():
+            try:
+                self.data["formulas"][index] = {"formula": dialog.formula_data()}
+                self._render()
+            except Exception as error:
+                QMessageBox.warning(self, "Некорректная формула", str(error))
+
+    def delete_formula(self):
+        if self._require_data() and self.formula_list.currentRow() >= 0:
+            del self.data["formulas"][self.formula_list.currentRow()]
+            self._render()
+
+    def add_question(self):
+        if not self._require_data():
+            return
+        questions = self.data.setdefault("questionnaire", {}).setdefault("questions", [])
+        dialog = QuestionnaireQuestionDialog(
+            constants=self._known_constants(),
+            predicates=self._known_predicates(),
+            add_constant_callback=self._create_constant_from_fact,
+            existing_ids=[item.get("id") for item in questions],
+            parent=self,
+        )
+        if dialog.exec():
+            try:
+                questions.append(dialog.question_data())
+                self._render()
+            except Exception as error:
+                QMessageBox.warning(self, "Некорректный вопрос", str(error))
+
+    def edit_question(self):
+        if not self._require_data() or self.question_list.currentRow() < 0:
+            return
+        questions = self.data.setdefault("questionnaire", {}).setdefault("questions", [])
+        index = self.question_list.currentRow()
+        dialog = QuestionnaireQuestionDialog(
+            questions[index], constants=self._known_constants(),
+            predicates=self._known_predicates(),
+            add_constant_callback=self._create_constant_from_fact,
+            existing_ids=[item.get("id") for item in questions],
+            parent=self,
+        )
+        if dialog.exec():
+            try:
+                questions[index] = dialog.question_data()
+                self._render()
+            except Exception as error:
+                QMessageBox.warning(self, "Некорректный вопрос", str(error))
+
+    def delete_question(self):
+        if self._require_data() and self.question_list.currentRow() >= 0:
+            del self.data["questionnaire"]["questions"][self.question_list.currentRow()]
+            self._render()
+
+    def save(self):
+        if not self._require_data():
+            return
+        try:
+            self._ensure_default_constant()
+            self.data.pop("rules", None)
+            self.data["schema_version"] = 3
+            REPOSITORY.load_data(self.data)
+            write_data(self.path, self.data)
+            self.window.refresh_all()
+            QMessageBox.information(self, "Сохранено", "База знаний сохранена в едином формате логических формул.")
+        except Exception as error:
+            QMessageBox.warning(self, "Ошибка сохранения", str(error))
+
+    def open_json(self):
+        if self.path and JsonEditorDialog(self.path, self).exec():
+            self.window.refresh_all()
+
+    def import_json(self):
+        source, _ = QFileDialog.getOpenFileName(self, "Импорт базы знаний", "", "JSON (*.json)")
+        if not source:
+            return
+        try:
+            data = json.loads(Path(source).read_text(encoding="utf-8"))
+            kb = REPOSITORY.load_data(data)
+            data.setdefault("constants", [])
+            if DEFAULT_USER_CONSTANT not in data["constants"]:
+                data["constants"].insert(0, DEFAULT_USER_CONSTANT)
+            data["formulas"] = [{"formula": REPOSITORY.formula_to_dict(item)} for item in kb.formulas]
+            data.pop("rules", None)
+            data["schema_version"] = 3
+            target = self.window.database_dir / Path(source).name
+            if target.exists():
+                raise ValueError("База с таким именем уже существует.")
+            write_data(target, data)
+            self.window.refresh_all()
+        except Exception as error:
+            QMessageBox.warning(self, "Ошибка импорта", str(error))
+
+    def create_database(self):
+        path, _ = QFileDialog.getSaveFileName(
+            self, "Новая база знаний", str(self.window.database_dir / "new_base.json"), "JSON (*.json)"
+        )
+        if not path:
+            return
+        if not path.lower().endswith(".json"):
+            path += ".json"
+        data = {
+            "schema_version": 3,
+            "name": Path(path).stem,
+            "description": "Новая база знаний на основе логики предикатов первого порядка.",
+            "facts": [],
+            "constants": [DEFAULT_USER_CONSTANT],
+            "formulas": [],
+            "questionnaire": {"questions": []},
+        }
+        try:
+            REPOSITORY.load_data(data)
+            write_data(path, data)
+            self.window.refresh_all()
+        except Exception as error:
+            QMessageBox.warning(self, "Ошибка создания", str(error))
+
+    def delete_database(self):
+        if not self.path:
+            return
+        answer = QMessageBox.question(
+            self, "Удалить базу", f"Удалить «{self.path.name}»?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+        )
+        if answer == QMessageBox.StandardButton.Yes:
+            try:
+                self.path.unlink()
+                self.window.refresh_all()
+            except Exception as error:
+                QMessageBox.warning(self, "Ошибка удаления", str(error))
+
+
+class MainWindow(QMainWindow):
+    def __init__(self, root):
+        super().__init__()
+        self.root = Path(root)
+        self.database_dir = self.root / "data"
+        self.database_dir.mkdir(exist_ok=True)
+        self.setWindowTitle("Forma — формально-логическая экспертная система")
+        self.setFixedSize(1280, 720)
+        self.setMinimumSize(1080, 720)
+        screen = QGuiApplication.primaryScreen().availableGeometry()
+        self.move(
+            (screen.width() - self.width()) // 2,
+            (screen.height() - self.height()) // 2,
+        )
+        central = QWidget()
+        layout = QHBoxLayout(central)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+        sidebar = QFrame()
+        sidebar.setObjectName("Sidebar")
+        sidebar.setFixedWidth(258)
+        sidebar.setFixedWidth(240)
+        side = QVBoxLayout(sidebar)
+        side.setContentsMargins(22, 30, 22, 24)
+        brand = QLabel("forma")
+        brand.setObjectName("Brand")
+        side.addWidget(brand)
+        caption = QLabel("ЭКСПЕРТНАЯ СИСТЕМА")
+        caption.setObjectName("Eyebrow")
+        side.addWidget(caption)
+        side.addSpacing(36)
+
+        self.stack = QStackedWidget()
+        self.questionnaire = QuestionnairePage(self)
+        self.editor = KnowledgeBasePage(self)
+        self.stack.addWidget(self.questionnaire)
+        self.stack.addWidget(self.editor)
+
+        self.nav = []
+        for label, index in (("◈   Консультация", 0), ("▤   Конструктор знаний", 1)):
+            button = QPushButton(label)
+            button.setObjectName("NavButton")
+            button.setCheckable(True)
+            button.clicked.connect(lambda checked=False, i=index: self.switch_page(i))
+            side.addWidget(button)
+            self.nav.append(button)
+        side.addStretch()
+        footer = QLabel("ЛОГИЧЕСКАЯ СИСТЕМА\nФАКТЫ · ФОРМУЛЫ · ВЫВОД")
+        footer.setObjectName("SidebarFooter")
+        side.addWidget(footer)
+        layout.addWidget(sidebar)
+        layout.addWidget(self.stack, 1)
+        self.setCentralWidget(central)
+        style = self.root / "expert_system" / "presentation" / "style.qss"
+        if style.exists():
+            self.setStyleSheet(style.read_text(encoding="utf-8"))
+        self.refresh_all()
+        self.switch_page(0)
+
+    def database_paths(self):
+        return sorted(self.database_dir.glob("*.json"))
+
+    def refresh_all(self):
+        self.questionnaire.refresh()
+        self.editor.refresh()
+
+    def switch_page(self, index):
+        self.stack.setCurrentIndex(index)
+        for position, button in enumerate(self.nav):
+            button.setChecked(position == index)

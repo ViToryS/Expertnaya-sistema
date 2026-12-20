@@ -1,0 +1,89 @@
+{
+  "schema_version": 3,
+  "name": "new_base",
+  "description": "Новая база знаний на основе логики предикатов первого порядка.",
+  "facts": [
+    {
+      "atom": {
+        "predicate": "Совершеннолетний",
+        "arguments": [
+          {
+            "kind": "constant",
+            "name": "Пользователь"
+          }
+        ]
+      },
+      "source": "user"
+    }
+  ],
+  "formulas": [
+    {
+      "formula": {
+        "kind": "implies",
+        "antecedent": {
+          "kind": "not",
+          "formula": {
+            "kind": "atom",
+            "predicate": "Совершеннолетний",
+            "arguments": [
+              {
+                "kind": "constant",
+                "name": "Пользователь"
+              }
+            ]
+          }
+        },
+        "consequent": {
+          "kind": "not",
+          "formula": {
+            "kind": "atom",
+            "predicate": "может голосовать",
+            "arguments": [
+              {
+                "kind": "constant",
+                "name": "Пользователь"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "questionnaire": {
+    "questions": [
+      {
+        "id": "q_20bfaea4",
+        "text": "больше вам 18",
+        "fact": {
+          "predicate": "Совершеннолетний",
+          "arguments": [
+            {
+              "kind": "constant",
+              "name": "Пользователь"
+            }
+          ]
+        },
+        "answers": [
+          {
+            "id": "yes",
+            "label": "Да",
+            "value": "true"
+          },
+          {
+            "id": "no",
+            "label": "Нет",
+            "value": "false"
+          },
+          {
+            "id": "unknown",
+            "label": "Не знаю",
+            "value": "unknown"
+          }
+        ]
+      }
+    ]
+  },
+  "constants": [
+    "Пользователь"
+  ]
+}
