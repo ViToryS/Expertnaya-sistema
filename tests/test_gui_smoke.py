@@ -457,3 +457,21 @@ def test_predicate_catalog_reports_arity_conflicts(tmp_path):
     assert "Связан" not in window.editor._known_predicates()
     window.close()
     app.processEvents()
+
+
+
+def test_formula_builder_offers_predicates_from_catalogue():
+    from expert_system.presentation.formula_editor import FormulaBuilderDialog
+
+    app = QApplication.instance() or QApplication([])
+    dialog = FormulaBuilderDialog(
+        predicates={"Студент": 1, "Родитель": 2}
+    )
+    choices = [
+        dialog.root_node.predicate_combo.itemText(index)
+        for index in range(dialog.root_node.predicate_combo.count())
+    ]
+    assert "Студент" in choices
+    assert "Родитель" in choices
+    dialog.close()
+    app.processEvents()
