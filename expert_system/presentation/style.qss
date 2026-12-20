@@ -352,26 +352,38 @@ QTabBar::tab:selected {
     border-color: #4e3f6a;
 }
 
-/* Radio answers */
-QRadioButton#AnswerOption {
-    color: #e8e4f0;
+/* Questionnaire answers */
+QFrame#AnswerOptionCard {
     background: #1f1b29;
     border: 1px solid #383246;
     border-radius: 12px;
-    padding: 10px 16px;
-    spacing: 12px;
-    min-height: 24px;
-    font-size: 14px;
 }
 
-QRadioButton#AnswerOption:hover {
+QFrame#AnswerOptionCard:hover {
     background: #292435;
     border-color: #5c4d78;
 }
 
-QRadioButton#AnswerOption:checked {
+QFrame#AnswerOptionCard[selected="true"] {
     background: #2e2542;
     border-color: #8f72d0;
+}
+
+QLabel#AnswerOptionText {
+    color: #e8e4f0;
+    background: transparent;
+    border: none;
+    font-size: 13px;
+}
+
+QRadioButton#AnswerIndicator {
+    color: transparent;
+    background: transparent;
+    border: none;
+    padding: 0;
+    min-height: 0;
+    max-height: 20px;
+    spacing: 0;
 }
 
 QRadioButton::indicator {
