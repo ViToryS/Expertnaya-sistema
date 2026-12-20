@@ -1,9 +1,15 @@
 from dataclasses import dataclass
+from typing import Protocol
 
 from expert_system.domain.formulas import Atom
 from expert_system.inference.formula_engine import (
     collect_constants, explicit_negative_atoms, formula_conclusions,
 )
+
+
+class InferenceStrategy(Protocol):
+    def infer(self, knowledge_base):
+        ...
 
 
 @dataclass(frozen=True)
