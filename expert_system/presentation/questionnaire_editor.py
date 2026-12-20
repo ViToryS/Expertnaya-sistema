@@ -4,7 +4,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QComboBox, QDialog, QDialogButtonBox, QFormLayout, QGroupBox,
     QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton,
-    QVBoxLayout, QWidget, QInputDialog,
+    QVBoxLayout, QWidget,
 )
 
 from expert_system.infrastructure.json_repository import JsonKnowledgeBaseRepository
@@ -44,13 +44,14 @@ class QuestionnaireQuestionDialog(QDialog):
     """Visual editor for a question linked to exactly one ground atomic fact."""
 
     def __init__(
-        self, question=None, constants=None, add_constant_callback=None,
+        self, question=None, constants=None, predicates=None, add_constant_callback=None,
         existing_ids=None, parent=None,
     ):
         super().__init__(parent)
         self.setWindowTitle("Вопрос анкеты")
         self.resize(700, 600)
         self.constants = list(dict.fromkeys([DEFAULT_USER_CONSTANT] + list(constants or [])))
+        self.predicates = dict(predicates or {})
         self.add_constant_callback = add_constant_callback
         self.existing_ids = set(existing_ids or [])
         self.argument_rows = []
@@ -83,18 +84,22 @@ class QuestionnaireQuestionDialog(QDialog):
         self.fact_group = QGroupBox("Какой факт проверяет вопрос?")
         fact_layout = QVBoxLayout(self.fact_group)
         fact_hint = QLabel(
-            "Укажите предикат и константы. Этот факт не считается истинным заранее — "
-            "его значение определяется только ответом пользователя."
+            "Выберите предикат, уже используемый в фактах или логических формулах. "
+            "Программа сама определит число аргументов. Ответ на вопрос установит "
+            "истинность выбранного атомарного утверждения."
         )
         fact_hint.setObjectName("Muted")
         fact_hint.setWordWrap(True)
         fact_layout.addWidget(fact_hint)
 
-        self.predicate_edit = QLineEdit()
-        self.predicate_edit.setPlaceholderText("Например, ВозрастНеМенее30")
+        self.predicate_combo = QComboBox()
+        self.predicate_combo.addItem("Выберите существующий предикат", "")
+        for name, arity in self.predicates.items():
+            self.predicate_combo.addItem(f"{name}  (аргументов: {arity})", name)
         predicate_form = QFormLayout()
-        predicate_form.addRow("Предикат", self.predicate_edit)
+        predicate_form.addRow("Предикат", self.predicate_combo)
         fact_layout.addLayout(predicate_form)
+        self.predicate_combo.currentIndexChanged.connect(self._on_predicate_changed)
 
         self.arguments_widget = QWidget()
         self.arguments_layout = QVBoxLayout(self.arguments_widget)
@@ -103,13 +108,6 @@ class QuestionnaireQuestionDialog(QDialog):
         fact_layout.addWidget(QLabel("Аргументы (константы)"))
         fact_layout.addWidget(self.arguments_widget)
 
-        argument_actions = QHBoxLayout()
-        add_argument = QPushButton("＋ Добавить аргумент")
-        add_argument.setObjectName("Secondary")
-        add_argument.clicked.connect(lambda: self._add_argument())
-        argument_actions.addWidget(add_argument)
-        argument_actions.addStretch()
-        fact_layout.addLayout(argument_actions)
         layout.addWidget(self.fact_group)
 
         self.answers_group = QGroupBox("Варианты ответа")
@@ -131,11 +129,16 @@ class QuestionnaireQuestionDialog(QDialog):
         layout.addWidget(self.answers_group)
 
         atom = question.get("fact") or _legacy_fact(question) or {}
-        self.predicate_edit.setText(atom.get("predicate", ""))
-        for term in atom.get("arguments", []):
-            self._add_argument(term.get("name", ""))
-        if not question and not atom.get("arguments"):
-            self._add_argument(DEFAULT_USER_CONSTANT)
+        predicate = atom.get("predicate", "")
+        arguments = atom.get("arguments", [])
+        if predicate and predicate not in self.predicates:
+            self.predicates[predicate] = len(arguments)
+            self.predicate_combo.addItem(
+                f"{predicate}  (аргументов: {len(arguments)})", predicate
+            )
+        self.predicate_combo.setCurrentIndex(max(0, self.predicate_combo.findData(predicate)))
+        if predicate:
+            self._set_argument_count(self.predicates[predicate], arguments)
 
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel
@@ -144,47 +147,51 @@ class QuestionnaireQuestionDialog(QDialog):
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
 
-    def _add_argument(self, selected=""):
-        row = QWidget()
-        row_layout = QHBoxLayout(row)
-        row_layout.setContentsMargins(0, 0, 0, 0)
-        combo = QComboBox()
-        combo.setMinimumWidth(240)
-        combo.addItem("Выберите константу", "")
-        for name in self.constants:
-            combo.addItem(name, name)
-        if selected and combo.findData(selected) < 0:
-            combo.addItem(selected, selected)
-            if selected not in self.constants:
-                self.constants.append(selected)
-        combo.setCurrentIndex(max(0, combo.findData(selected)))
+    def _on_predicate_changed(self, *_):
+        predicate = self.predicate_combo.currentData()
+        if not predicate:
+            self._set_argument_count(0)
+            return
+        self._set_argument_count(self.predicates[predicate])
 
-        add = QPushButton("+")
-        add.setObjectName("Secondary")
-        add.setFixedWidth(40)
-        add.setToolTip("Создать константу")
-        add.clicked.connect(lambda: self._create_constant(combo))
+    def _set_argument_count(self, count, existing_arguments=None):
+        existing_arguments = existing_arguments or []
+        selected = [combo.currentData() for _, combo in self.argument_rows]
+        if existing_arguments:
+            selected = [item.get("name", "") for item in existing_arguments]
 
-        remove = QPushButton("−")
-        remove.setObjectName("Danger")
-        remove.setFixedWidth(40)
-        remove.setToolTip("Удалить аргумент")
-        remove.clicked.connect(lambda: self._remove_argument(row))
+        while len(self.argument_rows) > count:
+            row, _ = self.argument_rows.pop()
+            self.arguments_layout.removeWidget(row)
+            row.deleteLater()
 
-        row_layout.addWidget(combo, 1)
-        row_layout.addWidget(add)
-        row_layout.addWidget(remove)
-        self.arguments_layout.addWidget(row)
-        self.argument_rows.append((row, combo))
+        while len(self.argument_rows) < count:
+            row = QWidget()
+            row_layout = QHBoxLayout(row)
+            row_layout.setContentsMargins(0, 0, 0, 0)
+            combo = QComboBox()
+            combo.setMinimumWidth(240)
+            combo.addItem("Выберите константу", "")
+            for name in self.constants:
+                combo.addItem(name, name)
+            add = QPushButton("+")
+            add.setObjectName("Secondary")
+            add.setFixedWidth(40)
+            add.setToolTip("Создать константу")
+            add.clicked.connect(lambda checked=False, target=combo: self._create_constant(target))
+            row_layout.addWidget(combo, 1)
+            row_layout.addWidget(add)
+            self.arguments_layout.addWidget(row)
+            self.argument_rows.append((row, combo))
+
+        for index, (_, combo) in enumerate(self.argument_rows):
+            value = selected[index] if index < len(selected) else DEFAULT_USER_CONSTANT
+            combo.setCurrentIndex(max(0, combo.findData(value)))
 
     def _create_constant(self, target):
-        if self.add_constant_callback:
-            name = self.add_constant_callback()
-        else:
-            name, ok = QInputDialog.getText(self, "Новая константа", "Имя константы:")
-            if not ok:
-                return
-            name = name.strip()
+        if not self.add_constant_callback:
+            return
+        name = self.add_constant_callback()
         if not name:
             return
         if name not in self.constants:
@@ -200,20 +207,16 @@ class QuestionnaireQuestionDialog(QDialog):
             combo.blockSignals(False)
         target.setCurrentIndex(target.findData(name))
 
-    def _remove_argument(self, row):
-        for index, (widget, _) in enumerate(self.argument_rows):
-            if widget is row:
-                self.argument_rows.pop(index)
-                self.arguments_layout.removeWidget(widget)
-                widget.deleteLater()
-                break
-
     def _validate_and_accept(self):
         if not self.text_edit.text().strip():
             QMessageBox.warning(self, "Не указан вопрос", "Введите текст вопроса.")
             return
-        if not self.predicate_edit.text().strip():
-            QMessageBox.warning(self, "Не указан предикат", "Укажите проверяемый предикат.")
+        if not self.predicate_combo.currentData():
+            QMessageBox.warning(
+                self, "Не выбран предикат",
+                "Выберите предикат из базы знаний. Если нужного нет, сначала используйте "
+                "его в факте или логической формуле."
+            )
             return
         if any(not combo.currentData() for _, combo in self.argument_rows):
             QMessageBox.warning(
@@ -238,7 +241,7 @@ class QuestionnaireQuestionDialog(QDialog):
 
     def fact_data(self):
         return {
-            "predicate": self.predicate_edit.text().strip(),
+            "predicate": self.predicate_combo.currentData(),
             "arguments": [
                 {"kind": "constant", "name": combo.currentData()}
                 for _, combo in self.argument_rows

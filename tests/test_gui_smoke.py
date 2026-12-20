@@ -83,22 +83,24 @@ def test_formula_builder_round_trips_quantifiers_and_connectives():
 
 
 
-def test_questionnaire_editor_builds_tri_state_fact_question():
+def test_questionnaire_editor_selects_existing_predicate_and_builds_fact():
     from expert_system.presentation.questionnaire_editor import QuestionnaireQuestionDialog
 
     app = QApplication.instance() or QApplication([])
-    dialog = QuestionnaireQuestionDialog(constants=["A"])
+    dialog = QuestionnaireQuestionDialog(
+        constants=["A"],
+        predicates={"Совершеннолетний": 1, "Родитель": 2},
+    )
     dialog.text_edit.setText("Вам исполнилось 30 лет?")
-    dialog.predicate_edit.setText("Совершеннолетний")
-    dialog.argument_rows[0][1].setCurrentIndex(
-        dialog.argument_rows[0][1].findData("A")
+    dialog.predicate_combo.setCurrentIndex(
+        dialog.predicate_combo.findData("Совершеннолетний")
     )
 
     question = dialog.question_data()
     assert question["text"] == "Вам исполнилось 30 лет?"
     assert question["fact"] == {
         "predicate": "Совершеннолетний",
-        "arguments": [{"kind": "constant", "name": "A"}],
+        "arguments": [{"kind": "constant", "name": "Пользователь"}],
     }
     assert [answer["value"] for answer in question["answers"]] == [
         "true", "false", "unknown"
@@ -106,6 +108,7 @@ def test_questionnaire_editor_builds_tri_state_fact_question():
     assert [answer["label"] for answer in question["answers"]] == [
         "Да", "Нет", "Не знаю"
     ]
+    assert not hasattr(dialog, "predicate_edit")
     dialog.close()
     app.processEvents()
 
@@ -128,9 +131,10 @@ def test_questionnaire_editor_preserves_question_id_when_editing():
         ],
     }
     dialog = QuestionnaireQuestionDialog(
-        question, constants=["A"], existing_ids=["q_existing"]
+        question, constants=["A"], predicates={"Совершеннолетний": 1}, existing_ids=["q_existing"]
     )
     assert dialog.question_data()["id"] == "q_existing"
+    assert dialog.predicate_combo.currentData() == "Совершеннолетний"
     dialog.close()
     app.processEvents()
 
