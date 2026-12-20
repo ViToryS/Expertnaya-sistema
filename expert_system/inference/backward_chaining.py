@@ -143,7 +143,74 @@ class BackwardChainingStrategy:
                     current_substitution = premise_substitutions[-1]
             if success:
                 return collected_rules, collected_substitutions + (current_substitution,)
+        formula_proof = self._prove_formula_implications(
+            kb, current_goal, substitution, used_rules, depth, ancestors | {current_goal}
+        )
+        if formula_proof is not None:
+            return formula_proof
         return None
+
+    def _prove_formula_implications(self, kb, goal, substitution, used_rules, depth, ancestors):
+        domain = collect_constants(kb)
+
+        def expand(formula):
+            if isinstance(formula, QuantifiedFormula):
+                if formula.quantifier.value == "forall":
+                    for value in domain:
+                        yield from expand(substitute_formula(
+                            formula.formula, {formula.variable: value}
+                        ))
+                return
+            if isinstance(formula, Conjunction):
+                for child in formula.formulas:
+                    yield from expand(child)
+                return
+            if isinstance(formula, Implication):
+                yield formula
+
+        def consequent_atoms(formula):
+            if isinstance(formula, Atom):
+                return (formula,)
+            if isinstance(formula, Conjunction):
+                return tuple(atom for child in formula.formulas for atom in consequent_atoms(child))
+            return ()
+
+        for axiom in kb.formulas:
+            for implication in expand(axiom):
+                for conclusion in consequent_atoms(implication.consequent):
+                    match = unify_atoms(goal, conclusion, substitution)
+                    if match is None:
+                        continue
+                    antecedent = substitute_formula(implication.antecedent, match)
+                    if self._prove_formula_condition(kb, antecedent, depth + 1, ancestors):
+                        return used_rules + ("FORMULA",), (match,)
+        return None
+
+    def _prove_formula_condition(self, kb, formula, depth, ancestors):
+        if depth > self.max_depth:
+            return False
+        if isinstance(formula, Atom):
+            return self._prove_goal(kb, formula, {}, (), depth, ancestors) is not None
+        if isinstance(formula, Negation) and isinstance(formula.formula, Atom):
+            negative = explicit_negative_atoms(kb, collect_constants(kb))
+            return formula.formula in negative
+        if isinstance(formula, Conjunction):
+            return all(
+                self._prove_formula_condition(kb, child, depth + 1, ancestors)
+                for child in formula.formulas
+            )
+        if isinstance(formula, Disjunction):
+            return any(
+                self._prove_formula_condition(kb, child, depth + 1, ancestors)
+                for child in formula.formulas
+            )
+        if isinstance(formula, Implication):
+            value = evaluate_formula(
+                formula, {fact.atom for fact in kb.facts},
+                explicit_negative_atoms(kb, collect_constants(kb)), collect_constants(kb)
+            )
+            return value is True
+        return False
 
     def _fresh_rule(self, rule, depth, branch):
         from expert_system.domain.knowledge_base import InferenceRule
