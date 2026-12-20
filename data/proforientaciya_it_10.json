@@ -309,39 +309,6 @@
           }
         ]
       }
-    },
-    {
-      "id": "R13",
-      "description": "Склонность к разработке вместе с математической подготовкой подходит для алгоритмической разработки.",
-      "premises": [
-        {
-          "predicate": "СклоненКРазработке",
-          "arguments": [
-            {
-              "kind": "variable",
-              "name": "person"
-            }
-          ]
-        },
-        {
-          "predicate": "МатематическаяСклонность",
-          "arguments": [
-            {
-              "kind": "variable",
-              "name": "person"
-            }
-          ]
-        }
-      ],
-      "conclusion": {
-        "predicate": "ПодходитАлгоритмическаяРазработка",
-        "arguments": [
-          {
-            "kind": "variable",
-            "name": "person"
-          }
-        ]
-      }
     }
   ],
   "questionnaire": {
