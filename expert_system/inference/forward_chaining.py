@@ -1,5 +1,13 @@
 from dataclasses import dataclass
+from typing import Protocol
 from expert_system.inference.unification import unify_atoms, substitute_atom
+from expert_system.domain.terms import Variable, FunctionTerm
+
+
+class InferenceStrategy(Protocol):
+    def infer(self, knowledge_base):
+        ...
+
 
 @dataclass(frozen=True)
 class DerivationStep:
@@ -7,11 +15,13 @@ class DerivationStep:
     premises: tuple
     conclusion: object
 
+
 @dataclass(frozen=True)
 class InferenceResult:
     derived_facts: frozenset
     steps: tuple
     iterations: int
+
 
 class ForwardChainingStrategy:
     def __init__(self, max_iterations=1000):
@@ -21,6 +31,13 @@ class ForwardChainingStrategy:
         facts = {fact.atom for fact in knowledge_base.facts}
         steps = []
         iterations = 0
+        for rule in knowledge_base.rules:
+            bound = set()
+            for premise in rule.premises:
+                bound.update(self._variables(premise))
+            required = self._variables(rule.conclusion)
+            if not required.issubset(bound):
+                raise ValueError(f"В правиле {rule.rule_id} есть переменные заключения, не связанные посылками.")
         while iterations < self.max_iterations:
             iterations += 1
             additions = []
@@ -29,7 +46,7 @@ class ForwardChainingStrategy:
                 for premise in rule.premises:
                     next_matches = []
                     for substitution, matched in matches:
-                        for fact in facts:
+                        for fact in tuple(facts):
                             result = unify_atoms(premise, fact, substitution)
                             if result is not None:
                                 next_matches.append((result, matched + [fact]))
@@ -40,10 +57,24 @@ class ForwardChainingStrategy:
                     conclusion = substitute_atom(rule.conclusion, substitution)
                     if conclusion not in facts:
                         additions.append((conclusion, DerivationStep(rule.rule_id, tuple(matched), conclusion)))
-            if not additions:
-                break
+            new_facts = set()
             for atom, step in additions:
-                if atom not in facts:
-                    facts.add(atom)
+                if atom not in facts and atom not in new_facts:
+                    new_facts.add(atom)
                     steps.append(step)
+            if not new_facts:
+                break
+            facts.update(new_facts)
         return InferenceResult(frozenset(facts), tuple(steps), iterations)
+
+    def _variables(self, atom):
+        result = set()
+        def visit(term):
+            if isinstance(term, Variable):
+                result.add(term)
+            elif isinstance(term, FunctionTerm):
+                for item in term.arguments:
+                    visit(item)
+        for term in atom.arguments:
+            visit(term)
+        return result
