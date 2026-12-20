@@ -546,6 +546,31 @@ def test_formula_list_uses_rich_wrapped_formula_cards():
     app.processEvents()
 
 
+def test_formula_list_allocates_full_height_for_very_long_formula():
+    from PyQt6.QtWidgets import QLabel
+    from expert_system.presentation.main_window import FormulaListWidget
+
+    app = QApplication.instance() or QApplication([])
+    listing = FormulaListWidget()
+    listing.resize(420, 300)
+    listing.add_formula_html(
+        '<div>' + 'ДлинноеУсловие(переменная) ' * 24 + '</div>'
+    )
+
+    item = listing.item(0)
+    label = listing.itemWidget(item)
+    assert isinstance(label, QLabel)
+    assert label.maximumWidth() > listing.viewport().width()
+    expected_text_height = label.heightForWidth(
+        max(96, listing.viewport().width() - 48)
+    )
+    assert expected_text_height > 48
+    assert item.sizeHint().height() >= expected_text_height + 24
+
+    listing.close()
+    app.processEvents()
+
+
 
 def test_formula_html_indents_conditions_and_highlights_conclusion():
     from expert_system.infrastructure.json_repository import JsonKnowledgeBaseRepository
