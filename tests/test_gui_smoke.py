@@ -665,3 +665,43 @@ def test_forward_proof_graph_dialog_renders_a_complete_chain():
     }
     assert len(text_left_edges) == len(text_items)
     dialog.close()
+
+
+
+def test_formula_builder_offers_predicate_templates_from_krasnoyarsk_formulas():
+    import json
+    from expert_system.presentation.formula_editor import FormulaBuilderDialog
+
+    app = QApplication.instance() or QApplication([])
+    root = Path(__file__).resolve().parents[1]
+    data = json.loads(
+        (root / "data" / "krasnoyarsk_weekend_knowledge_base.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    dialog = FormulaBuilderDialog(
+        facts=data.get("facts", []),
+        formulas=data.get("formulas", []),
+        constants=data.get("constants", []),
+    )
+
+    selector = dialog.root_node.predicate_template_combo
+    labels = [
+        selector.itemText(index)
+        for index in range(1, selector.count())
+    ]
+    assert any(label.startswith("ФизическиАктивен") for label in labels)
+    assert any(label.startswith("ЛюбитПоходы") for label in labels)
+    assert selector.itemText(0) == "Выбрать предикат из базы…"
+
+    index = next(
+        index for index in range(1, selector.count())
+        if selector.itemText(index).startswith("ЛюбитПоходы")
+    )
+    selector.setCurrentIndex(index)
+    assert dialog.root_node.predicate_combo.currentText() == "ЛюбитПоходы"
+    assert len(dialog.root_node.argument_rows) == 1
+    assert dialog.root_node.argument_rows[0][1].currentText() == "x"
+
+    dialog.close()
+    app.processEvents()
