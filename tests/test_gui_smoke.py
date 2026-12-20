@@ -41,8 +41,8 @@ def test_editor_has_constants_tab():
     root = Path(__file__).resolve().parents[1]
     window = MainWindow(root)
     assert window.editor.tabs.count() == 4
-    assert window.editor.tabs.tabText(0) == "Предикаты"
-    assert window.editor.tabs.tabText(3) == "Константы"
+    assert window.editor.tabs.tabText(0).startswith("Предикаты")
+    assert window.editor.tabs.tabText(3).startswith("Константы")
     assert window.editor.constant_list is not None
     window.close()
     app.processEvents()
@@ -343,5 +343,117 @@ def test_switching_knowledge_base_resets_consultation_page(tmp_path):
     assert page.result_label.text() != "Старый результат"
     assert page.derived_list.count() == 0
     assert page.last_details == []
+    window.close()
+    app.processEvents()
+
+
+
+def test_predicate_catalog_is_derived_from_formulas_and_questionnaire(tmp_path):
+    import json
+
+    app = QApplication.instance() or QApplication([])
+    data_dir = tmp_path / "data"
+    data_dir.mkdir()
+    data = {
+        "schema_version": 3,
+        "name": "Каталог предикатов",
+        "description": "Проверка автоматического каталога.",
+        "constants": ["Пользователь"],
+        "facts": [],
+        "formulas": [{
+            "formula": {
+                "kind": "forall",
+                "variable": {"kind": "variable", "name": "x"},
+                "formula": {
+                    "kind": "implies",
+                    "antecedent": {
+                        "kind": "atom",
+                        "predicate": "Студент",
+                        "arguments": [{"kind": "variable", "name": "x"}],
+                    },
+                    "consequent": {
+                        "kind": "atom",
+                        "predicate": "Совершеннолетний",
+                        "arguments": [{"kind": "variable", "name": "x"}],
+                    },
+                },
+            },
+        }],
+        "questionnaire": {
+            "questions": [{
+                "id": "q1",
+                "text": "Есть ли у вас работа?",
+                "fact": {
+                    "predicate": "Работник",
+                    "arguments": [{"kind": "constant", "name": "Пользователь"}],
+                },
+                "answers": [
+                    {"id": "yes", "label": "Да", "value": "true"},
+                    {"id": "no", "label": "Нет", "value": "false"},
+                    {"id": "unknown", "label": "Не знаю", "value": "unknown"},
+                ],
+            }],
+        },
+    }
+    (data_dir / "catalog.json").write_text(
+        json.dumps(data, ensure_ascii=False), encoding="utf-8"
+    )
+
+    window = MainWindow(tmp_path)
+    listing = window.editor.predicate_list
+    rendered = [listing.item(i).text() for i in range(listing.count())]
+
+    assert len(rendered) == 3
+    assert any("Студент(x1)" in value and "1" in value for value in rendered)
+    assert any("Совершеннолетний(x1)" in value for value in rendered)
+    assert any("Работник(x1)" in value for value in rendered)
+    assert window.editor.tabs.tabText(0) == "Предикаты · 3"
+    assert window.editor.tabs.tabText(1) == "Формулы · 1"
+    assert window.editor.tabs.tabText(2) == "Анкета · 1"
+    assert not hasattr(window.editor, "fact_list")
+    window.close()
+    app.processEvents()
+
+
+def test_predicate_catalog_reports_arity_conflicts(tmp_path):
+    import json
+
+    app = QApplication.instance() or QApplication([])
+    data_dir = tmp_path / "data"
+    data_dir.mkdir()
+    data = {
+        "schema_version": 3,
+        "name": "Конфликт арности",
+        "facts": [],
+        "formulas": [{
+            "formula": {
+                "kind": "atom",
+                "predicate": "Связан",
+                "arguments": [{"kind": "variable", "name": "x"}],
+            },
+        }],
+        "questionnaire": {
+            "questions": [{
+                "id": "q1",
+                "text": "Связаны ли объекты?",
+                "fact": {
+                    "predicate": "Связан",
+                    "arguments": [
+                        {"kind": "constant", "name": "A"},
+                        {"kind": "constant", "name": "B"},
+                    ],
+                },
+                "answers": [],
+            }],
+        },
+    }
+    (data_dir / "arity.json").write_text(
+        json.dumps(data, ensure_ascii=False), encoding="utf-8"
+    )
+
+    window = MainWindow(tmp_path)
+    assert window.editor.predicate_list.count() == 1
+    assert "конфликт арности: 1, 2" in window.editor.predicate_list.item(0).text()
+    assert "Связан" not in window.editor._known_predicates()
     window.close()
     app.processEvents()
