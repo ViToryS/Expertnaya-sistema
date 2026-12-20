@@ -51,12 +51,8 @@ class BackwardChainingStrategy:
         if isinstance(formula, Atom):
             return self._prove_atom(kb, formula, positive, negative, domain, depth, ancestors)
         if isinstance(formula, Negation):
-            value = self._prove_formula(kb, formula.formula, positive, negative, domain, depth + 1, ancestors)
-            if value[0]:
-                return False, value[1], value[2]
-            if isinstance(formula.formula, Atom) and formula.formula in negative:
-                return True, [], []
-            return False, [], []
+            value = evaluate_formula(formula, positive, negative, domain)
+            return value is True, [], []
         if isinstance(formula, Conjunction):
             used, substitutions = [], []
             for child in formula.formulas:
@@ -143,6 +139,9 @@ class BackwardChainingStrategy:
     def _implications(self, formula):
         if isinstance(formula, Implication):
             yield formula
+        elif isinstance(formula, Biconditional):
+            yield Implication(formula.left, formula.right)
+            yield Implication(formula.right, formula.left)
         elif isinstance(formula, Conjunction):
             for child in formula.formulas:
                 yield from self._implications(child)
