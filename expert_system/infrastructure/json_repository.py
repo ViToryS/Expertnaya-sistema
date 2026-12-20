@@ -34,7 +34,7 @@ class JsonKnowledgeBaseRepository:
             for item in data.get("formulas", data.get("axioms", []))
         ]
 
-                        constants = {
+        constants = {
             Constant(name) for name in data.get("constants", [])
             if isinstance(name, str) and name.strip()
         }
@@ -52,7 +52,7 @@ class JsonKnowledgeBaseRepository:
         collect_constants(data)
         constants.add(Constant(DEFAULT_USER_CONSTANT))
 
-                        for index, item in enumerate(data.get("rules", []), start=1):
+        for index, item in enumerate(data.get("rules", []), start=1):
             premises = tuple(self.atom_from_dict(atom) for atom in item.get("premises", []))
             if not premises:
                 raise ValueError(f"Старая запись rules[{index - 1}] не содержит посылок.")
