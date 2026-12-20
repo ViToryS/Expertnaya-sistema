@@ -726,7 +726,7 @@ class BackwardProofGraphView(QGraphicsView):
             for item in items:
                 node = item["node"]
                 formula_text = format_formula(node.formula) if node.formula is not None else ""
-                detail = escape(node.detail).replace("\\n", "<br>")
+                detail = escape(node.detail).replace("\n", "<br>")
                 formula_html = (
                     '<div style="margin-top:7px; color:#f0ecf7; font-size:13px;">'
                     + escape(formula_text) + '</div>'
