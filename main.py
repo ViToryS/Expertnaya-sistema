@@ -23,7 +23,15 @@ QComboBox.wheelEvent = _combo_wheel_event
 def main():
     app = QApplication(sys.argv)
     app.setApplicationName("Forma — экспертная система")
-    window = MainWindow(Path(__file__).parent)
+    if getattr(sys, "frozen", False):
+        app_root = Path(sys.executable).resolve().parent
+    else:
+        app_root = Path(__file__).resolve().parent
+
+    resource_root = Path(
+        getattr(sys, "_MEIPASS", Path(__file__).resolve().parent)
+    )
+    window = MainWindow(app_root, resource_root)
     window.show()
     return app.exec()
 
