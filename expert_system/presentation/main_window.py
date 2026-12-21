@@ -1,4 +1,5 @@
 import json
+import shutil
 from html import escape
 from pathlib import Path
 
@@ -1924,11 +1925,13 @@ class KnowledgeBasePage(QWidget):
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, root):
+    def __init__(self, root, resource_root=None):
         super().__init__()
-        self.root = Path(root)
+        self.root = Path(root).resolve()
+        self.resource_root = Path(resource_root or root).resolve()
         self.database_dir = self.root / "data"
-        self.database_dir.mkdir(exist_ok=True)
+        self.database_dir.mkdir(parents=True, exist_ok=True)
+        self._install_default_databases()
         self.setWindowTitle("Экспертная система")
         screen = QGuiApplication.primaryScreen().availableGeometry()
         self.setMinimumSize(900, 600)
@@ -1984,7 +1987,7 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.sidebar)
         layout.addWidget(self.stack, 1)
         self.setCentralWidget(central)
-        style = self.root / "expert_system" / "presentation" / "style.qss"
+        style = self.resource_root / "expert_system" / "presentation" / "style.qss"
         if style.exists():
             self.setStyleSheet(style.read_text(encoding="utf-8"))
         self.refresh_all()
@@ -2001,6 +2004,16 @@ class MainWindow(QMainWindow):
             button.setText(icon if collapsed else f"{icon}   {label}")
             button.setToolTip(label)
             button.setStyleSheet("text-align: center; padding: 12px 4px;" if collapsed else "")
+
+    def _install_default_databases(self):
+        """Copy bundled example databases without overwriting user data."""
+        bundled_data = self.resource_root / "data"
+        default_names = ("krasnoyarsk_weekend_knowledge_base.json",)
+        for filename in default_names:
+            source = bundled_data / filename
+            target = self.database_dir / filename
+            if source.is_file() and not target.exists():
+                shutil.copy2(source, target)
 
     def database_paths(self):
         return sorted(self.database_dir.glob("*.json"))
